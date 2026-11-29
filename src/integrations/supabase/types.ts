@@ -11280,8 +11280,10 @@ export type Database = {
           ativo: boolean
           company_id: string
           painel_som: boolean
+          relatorio_config: Json
           t04_ativo: boolean
           t05_ativo: boolean
+          t06_ativo: boolean
         }
         Insert: {
           alterado_em?: string
@@ -11289,8 +11291,10 @@ export type Database = {
           ativo?: boolean
           company_id: string
           painel_som?: boolean
+          relatorio_config?: Json
           t04_ativo?: boolean
           t05_ativo?: boolean
+          t06_ativo?: boolean
         }
         Update: {
           alterado_em?: string
@@ -11298,8 +11302,10 @@ export type Database = {
           ativo?: boolean
           company_id?: string
           painel_som?: boolean
+          relatorio_config?: Json
           t04_ativo?: boolean
           t05_ativo?: boolean
+          t06_ativo?: boolean
         }
         Relationships: [
           {
@@ -15699,6 +15705,14 @@ export type Database = {
       triagem_modulo_ativo: { Args: never; Returns: boolean }
       triagem_painel: { Args: { p_destino: string }; Returns: Json }
       triagem_painel_som_definir: { Args: { p_som: boolean }; Returns: boolean }
+      triagem_relatorio: {
+        Args: { p_ate: string; p_de: string }
+        Returns: Json
+      }
+      triagem_relatorio_config_definir: {
+        Args: { p_config: Json }
+        Returns: Json
+      }
       triagem_selos_pedido: {
         Args: { p_pedido: string }
         Returns: {
@@ -15881,6 +15895,7 @@ export type Database = {
         }[]
       }
       triagem_t05_ativo: { Args: never; Returns: boolean }
+      triagem_t06_ativo: { Args: never; Returns: boolean }
       triagem_tem_permissao: { Args: { _perm: string }; Returns: boolean }
       triagem_triar: {
         Args: {

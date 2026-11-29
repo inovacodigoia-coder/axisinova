@@ -8,6 +8,8 @@ import { MalotesTab } from '@/components/lab/triagem/MalotesTab'
 import { RecebimentoTab } from '@/components/lab/triagem/RecebimentoTab'
 import { TriagemTab } from '@/components/lab/triagem/TriagemTab'
 import { PainelTab } from '@/components/lab/triagem/PainelTab'
+import { TriagemRelatoriosView } from '@/components/lab/triagem/TriagemRelatoriosView'
+import { useTriagemRelatoriosAcesso } from '@/hooks/useTriagemRelatorios'
 
 export default function LabTriagemPage() {
   const { has } = useTriagemPermissions()
@@ -20,7 +22,8 @@ export default function LabTriagemPage() {
   const [painelAtivo, setPainelAtivo] = useState(false)
   useEffect(() => { void (supabase.rpc as any)('triagem_t05_ativo').then(({ data }: any) => setPainelAtivo(data === true)) }, [])
   const podePainel = painelAtivo && has('triagem.painel.ver')
-  const podeMalote = has('triagem.malote.despachar') || has('triagem.malote.receber') || has('triagem.triar') || podePainel
+  const podeRelatorios = useTriagemRelatoriosAcesso()
+  const podeMalote = has('triagem.malote.despachar') || has('triagem.malote.receber') || has('triagem.triar') || podePainel || podeRelatorios
   const bloqueio = ativo === false ? 'A Triagem Lab não está ativa nesta empresa.' : !podeMalote ? 'Peça ao administrador uma permissão de malote ou triagem do grupo "Triagem Lab" em Perfis de Acesso.' : null
   return (
     <div className="space-y-6">
@@ -34,17 +37,19 @@ export default function LabTriagemPage() {
           <p className="max-w-md text-sm text-muted-foreground">{bloqueio}</p>
         </Card>
       ) : (
-        <Tabs defaultValue={has('triagem.malote.despachar') ? 'malotes' : has('triagem.malote.receber') ? 'receber' : has('triagem.triar') ? 'triagem' : 'painel'}>
+        <Tabs defaultValue={has('triagem.malote.despachar') ? 'malotes' : has('triagem.malote.receber') ? 'receber' : has('triagem.triar') ? 'triagem' : podePainel ? 'painel' : 'relatorios'}>
           <TabsList>
             {has('triagem.malote.despachar') && <TabsTrigger value="malotes">Malotes</TabsTrigger>}
             {has('triagem.malote.receber') && <TabsTrigger value="receber">Receber</TabsTrigger>}
             {has('triagem.triar') && <TabsTrigger value="triagem">Triagem</TabsTrigger>}
             {podePainel && <TabsTrigger value="painel">Painel</TabsTrigger>}
+            {podeRelatorios && <TabsTrigger value="relatorios">Relatórios</TabsTrigger>}
           </TabsList>
           <TabsContent value="malotes"><MalotesTab /></TabsContent>
           <TabsContent value="receber"><RecebimentoTab /></TabsContent>
           <TabsContent value="triagem"><TriagemTab /></TabsContent>
           {podePainel && <TabsContent value="painel"><PainelTab /></TabsContent>}
+          {podeRelatorios && <TabsContent value="relatorios"><TriagemRelatoriosView /></TabsContent>}
         </Tabs>
       )}
     </div>

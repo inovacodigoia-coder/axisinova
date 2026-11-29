@@ -10,19 +10,35 @@ import { PERIODOS_REL, type FiltrosRel } from './comum'
 import { ProducaoTab } from './ProducaoTab'
 import { RejeicoesTab } from './RejeicoesTab'
 import { ResumoDiaTab } from './ResumoDiaTab'
+import { TriagemRelatoriosView } from '@/components/lab/triagem/TriagemRelatoriosView'
+import { useTriagemRelatoriosAcesso } from '@/hooks/useTriagemRelatorios'
 
-type Aba = 'geral' | 'producao' | 'rejeicoes' | 'resumo'
+type Aba = 'geral' | 'producao' | 'rejeicoes' | 'resumo' | 'triagem'
 
 /** Abas do Dashboard Laboratorial; Visão Geral é o conteúdo atual, as demais exigem lab.relatorios_gerenciais. */
 export function RelatoriosGerenciaisAbas({ visaoGeral }: { visaoGeral: ReactNode }) {
   // Desligado na empresa (só a labsaude tem): fica só a Visão Geral, sem barra de abas.
   const modulo = useRelatoriosGerenciaisModuloAtivo()
-  if (modulo !== true) return <>{visaoGeral}</>
+  const triagem = useTriagemRelatoriosAcesso()
+  if (modulo !== true && !triagem) return <>{visaoGeral}</>
+  if (modulo !== true) return <AbasSoTriagem visaoGeral={visaoGeral} />
   return <AbasRelatorios visaoGeral={visaoGeral} />
+}
+
+/** Relatórios gerenciais desligados, mas Triagem e Transporte liberado: só as duas abas. */
+function AbasSoTriagem({ visaoGeral }: { visaoGeral: ReactNode }) {
+  return (
+    <Tabs defaultValue="geral" className="space-y-6">
+      <TabsList><TabsTrigger value="geral">Visão Geral</TabsTrigger><TabsTrigger value="triagem">Triagem e Transporte</TabsTrigger></TabsList>
+      <TabsContent value="geral" className="mt-0">{visaoGeral}</TabsContent>
+      <TabsContent value="triagem" className="mt-0"><TriagemRelatoriosView /></TabsContent>
+    </Tabs>
+  )
 }
 
 function AbasRelatorios({ visaoGeral }: { visaoGeral: ReactNode }) {
   const acesso = useRelatoriosGerenciaisAcesso()
+  const triagem = useTriagemRelatoriosAcesso()
   const { workbenches } = useRegisters()
   const [aba, setAba] = useState<Aba>('geral')
   const hoje = ymdSP(Date.now())
@@ -65,8 +81,10 @@ function AbasRelatorios({ visaoGeral }: { visaoGeral: ReactNode }) {
         {gatilho('producao', 'Produção')}
         {gatilho('rejeicoes', 'Rejeições')}
         {gatilho('resumo', 'Resumo do Dia')}
+        {triagem && <TabsTrigger value="triagem">Triagem e Transporte</TabsTrigger>}
       </TabsList>
       <TabsContent value="geral" className="mt-0">{visaoGeral}</TabsContent>
+      {triagem && <TabsContent value="triagem" className="mt-0"><TriagemRelatoriosView /></TabsContent>}
       {acesso === true && (
         <>
           <TabsContent value="producao" className="mt-0">
