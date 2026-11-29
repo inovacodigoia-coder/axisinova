@@ -3,7 +3,7 @@
 - [x] "Aparece em" com valores iniciais por tipo, obrigatório e ressalva somente na Triagem; 160 motivos de 10 empresas preservados, constraints confirmadas e auditoria existente mantida.
 - [x] Cadastro/lista com filtro, selos e seções recolhíveis; consulta compartilhada useMotivosColeta para Coleta/Triagem e Fila de Coleta usando somente motivos ativos da Coleta, sem alterar a ação clínica existente.
 - [x] Quatro testes de regras da tela e quatro testes SQL isolados passaram; arquivos novos sem erros de lint, diff check e build OK.
-- [ ] Conferência visual logada em Touros: aguarda autorização do usuário; nenhum motivo real será salvo ou excluído.
+- [x] Conferência visual logada em Touros: usuário autorizou "Não acessar"; concluído com os 8 testes internos e a compilação.
 
 # Editar Exame — catálogo e laudos
 - [x] Exportar Catálogo e Importar Planilha junto ao Catálogo de Exames na edição; mesmo fluxo da lista. Conferido logado em Touros: download EAS com 22 parâmetros/22 referências e prévia da importação com zero erros, cancelada sem gravar.
