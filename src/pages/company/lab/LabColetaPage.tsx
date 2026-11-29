@@ -16,6 +16,11 @@ import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { supabase } from "@/integrations/supabase/client"
 import { canSetCollectionDone } from '@/utils/orderStatusFlow'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { useMotivosColeta } from '@/hooks/useMotivosColeta'
+import { TIPOS_MOTIVO } from '@/lib/motivosColeta'
 
 export default function LabColetaPage() {
   const { user } = useAuth()
@@ -36,6 +41,11 @@ export default function LabColetaPage() {
   const [tempResponsible, setTempResponsible] = useState<Record<string, { id: string, name: string }>>({})
   // Horário da coleta por tubo (datetime-local), por pedido
   const [horarios, setHorarios] = useState<Record<string, Record<string, string>>>({})
+  const { motivos: motivosColeta, carregando: carregandoMotivos, erro: erroMotivos } = useMotivosColeta('coleta')
+  const [adiarOrder, setAdiarOrder] = useState<LabAttendanceOrder | null>(null)
+  const [motivoAdiar, setMotivoAdiar] = useState('')
+  const [justificativaAdiar, setJustificativaAdiar] = useState('')
+  const motivoAdiarSelecionado = motivosColeta.find(m => m.id === motivoAdiar)
 
   /* Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.
                                             
@@ -278,8 +288,25 @@ export default function LabColetaPage() {
     toast.info('Etiquetas enviadas para a impressora.')
   }
 
-  const handleCancel = (order: LabAttendanceOrder) => {
-    addAudit(order, 'postponed')
+  const abrirAdiar = (order: LabAttendanceOrder) => {
+    setMotivoAdiar('')
+    setJustificativaAdiar('')
+    setAdiarOrder(order)
+  }
+
+  const handleCancel = () => {
+    if (!adiarOrder || !motivoAdiarSelecionado) {
+      toast.error('Selecione o motivo para adiar ou não coletar')
+      return
+    }
+    if (motivoAdiarSelecionado.exige_justificativa && justificativaAdiar.trim().length < 3) {
+      toast.error('Informe a justificativa do motivo selecionado')
+      return
+    }
+    const tipo = TIPOS_MOTIVO.find(t => t.v === motivoAdiarSelecionado.tipo)?.l || motivoAdiarSelecionado.tipo
+    const detalhes = `${tipo}: ${motivoAdiarSelecionado.descricao}${motivoAdiarSelecionado.gera_recoleta ? ' · gera recoleta' : ''}${justificativaAdiar.trim() ? ` · ${justificativaAdiar.trim()}` : ''}`
+    addAudit(adiarOrder, 'postponed', detalhes)
+    setAdiarOrder(null)
     setExpandedId(null)
     toast.info('Coleta adiada.')
   }
@@ -754,6 +781,7 @@ export default function LabColetaPage() {
                                          entry.action === 'reprinted' ? 'Reimprimiu etiquetas' : 'Adiou atendimento'}
                                       </span>
                                       <span className="text-muted-foreground ml-1">por {entry.userName}</span>
+                                      {entry.details && <p className="mt-0.5 text-[10px] text-muted-foreground">{entry.details}</p>}
                                     </div>
                                   </div>
                                 );
@@ -786,7 +814,7 @@ export default function LabColetaPage() {
                             <Check className="h-5 w-5 mr-2" /> Confirmar Coleta
                           </Button>
                           <div className="grid grid-cols-2 gap-3">
-                            <Button variant="outline" onClick={() => handleCancel(order)} className="h-10 border-border text-xs font-bold uppercase tracking-wider">Adiar Coleta</Button>
+                            <Button variant="outline" onClick={() => abrirAdiar(order)} className="h-10 border-border text-xs font-bold uppercase tracking-wider">Adiar Coleta</Button>
                             <Button variant="outline" onClick={() => handleReprint(order)} className="h-10 border-border text-xs font-bold uppercase tracking-wider flex gap-2">
                               <Printer className="h-4 w-4" /> Etiquetas
                             </Button>
@@ -801,6 +829,34 @@ export default function LabColetaPage() {
           })
         )}
       </div>
+
+      <Dialog open={!!adiarOrder} onOpenChange={open => { if (!open) setAdiarOrder(null) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Adiar ou não coletar</DialogTitle>
+            <DialogDescription>Selecione um dos motivos liberados para a Coleta.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label htmlFor="motivo-adiar">Motivo *</Label>
+              <select id="motivo-adiar" className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={motivoAdiar} onChange={e => setMotivoAdiar(e.target.value)} disabled={carregandoMotivos || !!erroMotivos}>
+                <option value="">{carregandoMotivos ? 'Carregando motivos...' : 'Selecione um motivo'}</option>
+                {motivosColeta.map(m => <option key={m.id} value={m.id}>{m.descricao} — {TIPOS_MOTIVO.find(t => t.v === m.tipo)?.l}{m.gera_recoleta ? ' · gera recoleta' : ''}</option>)}
+              </select>
+              {erroMotivos && <p className="mt-1 text-xs text-destructive">{erroMotivos}</p>}
+              {!carregandoMotivos && !erroMotivos && motivosColeta.length === 0 && <p className="mt-1 text-xs text-muted-foreground">Nenhum motivo ativo foi liberado para a Coleta.</p>}
+            </div>
+            {motivoAdiarSelecionado?.exige_justificativa && <div>
+              <Label htmlFor="justificativa-adiar">Justificativa *</Label>
+              <Textarea id="justificativa-adiar" value={justificativaAdiar} onChange={e => setJustificativaAdiar(e.target.value)} placeholder="Informe a justificativa" />
+            </div>}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAdiarOrder(null)}>Cancelar</Button>
+            <Button onClick={handleCancel} disabled={!motivoAdiarSelecionado || carregandoMotivos}>Confirmar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

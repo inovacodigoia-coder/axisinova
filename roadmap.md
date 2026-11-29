@@ -1,3 +1,10 @@
+# Motivos de Coleta — escolher a tela (prompt-21)
+- [x] Levantamento prévio: só Configurações lia lab_motivo_coleta; Fila de Coleta não consultava motivos; Triagem Lab está em construção; tipos cancelar/adiar/rejeitar/ressalva; Digitação tem recoleta própria.
+- [x] "Aparece em" com valores iniciais por tipo, obrigatório e ressalva somente na Triagem; 160 motivos de 10 empresas preservados, constraints confirmadas e auditoria existente mantida.
+- [x] Cadastro/lista com filtro, selos e seções recolhíveis; consulta compartilhada useMotivosColeta para Coleta/Triagem e Fila de Coleta usando somente motivos ativos da Coleta, sem alterar a ação clínica existente.
+- [x] Quatro testes de regras da tela e quatro testes SQL isolados passaram; arquivos novos sem erros de lint, diff check e build OK.
+- [ ] Conferência visual logada em Touros: aguarda autorização do usuário; nenhum motivo real será salvo ou excluído.
+
 # Editar Exame — catálogo e laudos
 - [x] Exportar Catálogo e Importar Planilha junto ao Catálogo de Exames na edição; mesmo fluxo da lista. Conferido logado em Touros: download EAS com 22 parâmetros/22 referências e prévia da importação com zero erros, cancelada sem gravar.
 - [x] Configurar abre Parâmetros e Máscara do laudo selecionado, inclusive L001 já selecionado; L001/L002 conferidos logado em Touros, sem salvar nem alterar laudos/ativação. Oito testes passaram, sem erros na página e build OK.

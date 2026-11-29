@@ -7382,6 +7382,8 @@ export type Database = {
       }
       lab_motivo_coleta: {
         Row: {
+          aparece_coleta: boolean
+          aparece_triagem: boolean
           ativo: boolean
           categoria: string | null
           company_id: string
@@ -7396,6 +7398,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          aparece_coleta?: boolean
+          aparece_triagem?: boolean
           ativo?: boolean
           categoria?: string | null
           company_id: string
@@ -7410,6 +7414,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          aparece_coleta?: boolean
+          aparece_triagem?: boolean
           ativo?: boolean
           categoria?: string | null
           company_id?: string
