@@ -142,6 +142,7 @@ export function ResultEntryModal({
   const [rawInstrumentValues, setRawInstrumentValues] = useState<Record<string, string>>({});
   const [instrumentKeys, setInstrumentKeys] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [ressalvasTriagem, setRessalvasTriagem] = useState<Record<string, { texto: string; nome?: string; em?: string }>>({});
   const [saving, setSaving] = useState(false);
   const [examStatuses, setExamStatuses] = useState<Record<string, string>>({});
   const [portalBlocks, setPortalBlocks] = useState<Record<string, string[]>>({});
@@ -751,7 +752,7 @@ export function ResultEntryModal({
       for (let i = 0; i < refs.length; i += CHUNK) {
         const { data, error } = await supabase
           .from('lab_exam_results')
-          .select('id, order_id, exam_ref, exam_code, exam_name, status, notes, portal_blocked_types, laudo_id, retest_requested, lab_result_values(parameter_key, value, source, instrument_value, instrument_code, result_datetime)')
+          .select('id, order_id, exam_ref, exam_code, exam_name, status, notes, triagem_ressalva, portal_blocked_types, laudo_id, retest_requested, lab_result_values(parameter_key, value, source, instrument_value, instrument_code, result_datetime)')
           .eq('company_id', cid)
           .in('exam_ref', refs.slice(i, i + CHUNK));
         if (error) {
@@ -768,7 +769,7 @@ export function ResultEntryModal({
       for (let i = 0; i < orderIds.length; i += CHUNK) {
         const { data, error } = await supabase
           .from('lab_exam_results')
-          .select('id, order_id, exam_ref, exam_code, exam_name, status, notes, portal_blocked_types, laudo_id, retest_requested, lab_result_values(parameter_key, value, source, instrument_value, instrument_code, result_datetime)')
+          .select('id, order_id, exam_ref, exam_code, exam_name, status, notes, triagem_ressalva, portal_blocked_types, laudo_id, retest_requested, lab_result_values(parameter_key, value, source, instrument_value, instrument_code, result_datetime)')
           .eq('company_id', cid)
           .in('order_id', orderIds.slice(i, i + CHUNK));
         if (error) continue;
@@ -781,6 +782,7 @@ export function ResultEntryModal({
       }
       if (!active) return;
       setSavedResultRefs(new Set(rows.map((r: any) => String(r.exam_ref))));
+      setRessalvasTriagem(Object.fromEntries(rows.filter((r: any) => r.triagem_ressalva).map((r: any) => [String(r.exam_ref), r.triagem_ressalva])));
       if (rows.length === 0) return;
 
       const nextResults: Record<string, string> = {};
@@ -2370,6 +2372,11 @@ export function ResultEntryModal({
                         </div>
 
                         {/* Campo Nota */}
+                        {ressalvasTriagem[exam.id] && <div className="space-y-1 border-l-2 border-border pl-3 text-sm">
+                          <Badge variant="outline">Aceito com ressalva</Badge>
+                          <p>{ressalvasTriagem[exam.id].texto}</p>
+                          <p className="text-xs text-muted-foreground">{ressalvasTriagem[exam.id].nome}</p>
+                        </div>}
                         <div className="pt-2">
                           <div className="relative">
                             <Input 

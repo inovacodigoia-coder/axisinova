@@ -24,6 +24,9 @@ interface LabelProps {
   originSigla?: string;
   /** Código completo da amostra (ex.: 16-00-1-1). Se ausente, é montado a partir do pedido. */
   sampleCode?: string;
+  /** Alíquota: código canônico do filho, sem gerar um segundo hash. */
+  barcodeCode?: string;
+  aliquotaMaeCode?: string;
   /** ID sequencial da empresa (último bloco do código) */
   companySequenceId?: number | null;
   /** Referências (códigos/siglas) dos exames contidos nesta amostra */
@@ -45,6 +48,8 @@ export const SampleLabel = ({
   isUrgent,
   labelIndex,
   sampleCode,
+  barcodeCode,
+  aliquotaMaeCode,
   companySequenceId,
   examRefs = [],
   labName,
@@ -57,7 +62,7 @@ export const SampleLabel = ({
     return buildSampleCode(orderNumber, labelIndex, companySequenceId);
   }, [sampleCode, orderNumber, labelIndex, companySequenceId]);
 
-  const sampleHash = useMemo(() => generateSampleHash(sampleId), [sampleId]);
+  const sampleHash = useMemo(() => barcodeCode || generateSampleHash(sampleId), [sampleId, barcodeCode]);
 
   const refsText = useMemo(() => {
     const list = (examRefs || []).map(r => String(r || '').trim().toUpperCase()).filter(Boolean);
@@ -130,9 +135,9 @@ export const SampleLabel = ({
       </div>
 
       {/* Dados do paciente */}
-      {!hidePatient && <div className="shrink-0 whitespace-nowrap uppercase" style={f('patientName')}>
+      {!hidePatient && <div className={aliquotaMaeCode ? 'shrink-0 whitespace-normal break-words uppercase' : 'shrink-0 whitespace-nowrap uppercase'} style={f('patientName')}>
         {patientName || 'PACIENTE NÃO INFORMADO'}
-        <span className="ml-1 normal-case" style={f('birthDate')}>— DN: {birthDate || '--/--/----'}</span>
+        {!aliquotaMaeCode && <span className="ml-1 normal-case" style={f('birthDate')}>— DN: {birthDate || '--/--/----'}</span>}
       </div>}
       <div className="shrink-0 whitespace-nowrap uppercase" style={f('material')}>
         {material || '---'}{tube ? ` (${String(tube).toUpperCase()})` : ''}
@@ -142,6 +147,7 @@ export const SampleLabel = ({
       <div className="shrink-0 uppercase whitespace-nowrap" style={f('examRefs')}>
         {refsText || '—'}
       </div>
+      {aliquotaMaeCode && <div className="shrink-0 uppercase" style={f('examRefs')}>ALÍQUOTA de {aliquotaMaeCode}</div>}
 
       {/* Rodapé: Nome do Laboratório (Esquerda) e Software (Direita) */}
       <div className="flex flex-1 shrink-0 items-end justify-between gap-1">

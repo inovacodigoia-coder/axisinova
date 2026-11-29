@@ -22,6 +22,11 @@ import {
   pctEstabilidade, precisaAliquota, tempoDesde, tipoCondicao,
 } from '@/lib/triagemMalote'
 import { bip, erroTexto, resolverTubo } from './MalotesTab'
+import { useTriagemT04Ativo } from '@/hooks/useTriagemT04'
+import { t04Rpc, type TuboTriagemT04 } from '@/lib/triagemT04'
+import { buscarEmBlocos } from '@/lib/buscarEmBlocos'
+import { AliquotaDialog } from './AliquotaDialog'
+import { IndicadoresT04 } from './IndicadoresT04'
 
 const db = supabase as any
 type Resultado = 'aceito' | 'aceito_ressalva' | 'rejeitado'
@@ -32,6 +37,7 @@ export function TriagemTab() {
   const companyId: string | undefined = (user as any)?.companyId || activeOrigin?.company_id
   const tubosStore = useMateriaisTubos(companyId)
   const qc = useQueryClient()
+  const t04 = useTriagemT04Ativo()
   const [unidade, setUnidade] = useState<string>(activeOrigin?.id || '')
   const [codigo, setCodigo] = useState('')
   const [cartao, setCartao] = useState<any>(null)
@@ -87,15 +93,47 @@ export function TriagemTab() {
 
   const abrir = async (c: string) => {
     if (!c.trim()) return
-    const { data: l, error } = await db.rpc('triagem_malote_localizar', { p_codigo: c.trim() })
+    let consulta = c.trim()
+    let filho: TuboTriagemT04 | null = null
+    if (t04.data) {
+      const [alpha, numerico] = await Promise.all([
+        db.from('triagem_tubo').select('*').eq('company_id', companyId).eq('codigo_alfanumerico', consulta.toUpperCase()).maybeSingle(),
+        db.from('triagem_tubo').select('*').eq('company_id', companyId).eq('codigo_amostra', consulta.toUpperCase()).maybeSingle(),
+      ])
+      const encontrado = alpha.data || numerico.data
+      if (encontrado?.aliquota_mae_id) {
+        filho = encontrado
+        const { data: mae } = await db.from('triagem_tubo').select('codigo_amostra').eq('company_id', companyId).eq('id', encontrado.aliquota_mae_id).single()
+        if (!mae) { toast.error('Tubo mãe não encontrado.'); return }
+        consulta = mae.codigo_amostra
+      }
+    }
+    const { data: l, error } = await db.rpc('triagem_malote_localizar', { p_codigo: consulta })
     setCodigo('')
     if (error) { bip(false); toast.error(erroTexto(error)); return }
     if (!l) { bip(false); toast.error(`Código não encontrado: ${c.trim().toUpperCase()}`); return }
-    const r = resolverTubo(l)
+    let r = resolverTubo(l)
     if (!r) { bip(false); toast.error('Tubo não encontrado no pedido'); return }
+    let registros: TuboTriagemT04[] = []
+    if (t04.data) {
+      try {
+        registros = (await buscarEmBlocos<TuboTriagemT04>((de, ate) => db.rpc('triagem_t04_tubos', { p_order: l.order_id }).range(de, ate))).linhas
+      } catch (e) { toast.error(erroTexto(e)); return }
+    }
+    const registro = filho || registros.find(t => t.codigo_alfanumerico === r?.tubo.hash)
+    if (registro) {
+      const ids = registro.exame_ids
+      const all = (l.lab_guides || []).flatMap((g: any) => g.exams || [])
+      const exames = all.filter((e: any) => ids.includes(String(e.examId || e.id)))
+      r = { ...r, exames, tubo: { ...r.tubo, hash: registro.codigo_alfanumerico, codigo: registro.codigo_amostra,
+        exameIds: ids, examesNomes: exames.map((e: any) => e.name) },
+        coletadoEm: registro.dados_tubo?.coletadoEm || r.coletadoEm,
+        material: registro.dados_tubo?.material || r.material }
+    }
     const [{ data: ja }, { data: mt }, { data: ex }] = await Promise.all([
-      db.from('triagem_tubo').select('resultado,triado_por_nome,triado_em').eq('codigo_alfanumerico', r.tubo.hash).maybeSingle(),
-      db.from('triagem_malote_tubo').select('malote_id,status,triagem_malote(numero,condicao_id)').eq('codigo_alfanumerico', r.tubo.hash).eq('status', 'recebido').order('recebido_em', { ascending: false }).limit(1),
+      db.from('triagem_tubo').select('resultado,triado_por_nome,triado_em').eq('company_id', companyId).eq('codigo_alfanumerico', r.tubo.hash).maybeSingle(),
+      db.from('triagem_malote_tubo').select('malote_id,status,triagem_malote(numero,condicao_id)')
+        .eq(registro?.malote_tubo_id ? 'id' : 'codigo_alfanumerico', registro?.malote_tubo_id || r.tubo.hash).eq('status', 'recebido').order('recebido_em', { ascending: false }).limit(1),
       r.tubo.exameIds.length ? db.from('exams').select('estab_ambiente_h,estab_refrigerado_h,estab_congelado_h').in('id', r.tubo.exameIds) : Promise.resolve({ data: [] }),
     ])
     const recMal = mt?.[0]?.triagem_malote
@@ -110,13 +148,15 @@ export function TriagemTab() {
     }
     if (r.exames.some((e: any) => e?.cancelled === true)) avisos.push('Há exame já cancelado neste tubo')
     if (ja) avisos.push(`Tubo já triado em ${fmtDataHora(ja.triado_em)} por ${ja.triado_por_nome}`)
-    if (!mt?.length && !(l.papel_laboratorio || !l.laboratorio_destino_id)) avisos.push('Tubo ainda não recebido em malote: receba o malote primeiro')
+    if (!filho && !mt?.length && !(l.papel_laboratorio || !l.laboratorio_destino_id)) avisos.push('Tubo ainda não recebido em malote: receba o malote primeiro')
     bip(!ja)
     setCartao({ l, r, horas, condicao, avisos, ja, estab: avisoEstabilidade(r.coletadoEm, horas) || 'ok', pct: pctEstabilidade(r.coletadoEm, horas),
+      t04: t04.data === true, registro, filhos: registros.filter(t => t.aliquota_mae_id === registro?.id),
+      mae: registros.find(t => t.id === registro?.aliquota_mae_id),
       destinos: destinosDoTubo(r.exames), origem: recMal ? `Malote Nº ${recMal.numero}` : 'Sem transporte' })
   }
 
-  const fechado = () => { setCartao(null); void qc.invalidateQueries({ queryKey: ['triagem-fila'] }); setTimeout(() => ref.current?.focus(), 50) }
+  const fechado = () => { setCartao(null); void qc.invalidateQueries({ queryKey: ['triagem-fila'] }); void qc.invalidateQueries({ queryKey: ['triagem-t04-indicadores'] }); void qc.invalidateQueries({ queryKey: ['attendance_orders'] }); setTimeout(() => ref.current?.focus(), 50) }
 
   return (
     <div className="space-y-4">
@@ -141,15 +181,18 @@ export function TriagemTab() {
             {!fila.data?.itens.length && <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">{fila.isLoading ? 'Carregando…' : 'Nenhum tubo aguardando triagem.'}</td></tr>}
           </tbody></table>
       </Card>
-      {cartao && <CartaoTriagem c={cartao} onClose={fechado} />}
+      {t04.data && <IndicadoresT04 />}
+      {cartao && <CartaoTriagem key={cartao.r.tubo.hash} c={cartao} onClose={fechado} onAbrir={abrir} />}
     </div>
   )
 }
 
-function CartaoTriagem({ c, onClose }: { c: any; onClose: () => void }) {
+function CartaoTriagem({ c, onClose, onAbrir }: { c: any; onClose: () => void; onAbrir: (code: string) => Promise<void> }) {
   const { has } = useTriagemPermissions()
   const { motivos } = useMotivosColeta('triagem')
-  const [modo, setModo] = useState<null | 'rejeitado' | 'aceito_ressalva' | 'vencida'>(null)
+  const [modo, setModo] = useState<null | 'rejeitado' | 'aceito_ressalva' | 'vencida' | 'desfazer'>(null)
+  const [aliquota, setAliquota] = useState(false)
+  const [reimprimir, setReimprimir] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [just, setJust] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -158,7 +201,8 @@ function CartaoTriagem({ c, onClose }: { c: any; onClose: () => void }) {
 
   const gravar = async (resultado: Resultado) => {
     setSalvando(true)
-    const { error } = await db.rpc('triagem_triar', { p_order: c.l.order_id, p_tubo: c.l.tubo_indice, p_resultado: resultado,
+    const { error } = c.t04 && c.registro ? await db.rpc('triagem_t04_decidir', { p_tubo: c.registro.id, p_resultado: resultado, p_motivo: motivo || null, p_justificativa: just })
+      : await db.rpc('triagem_triar', { p_order: c.l.order_id, p_tubo: c.l.tubo_indice, p_resultado: resultado,
       p_motivo: resultado === 'aceito' ? null : motivo || null, p_justificativa: just,
       p_destinos: c.destinos, p_exame_ids: c.r.tubo.exameIds, p_estabilidade: c.estab })
     setSalvando(false)
@@ -168,13 +212,23 @@ function CartaoTriagem({ c, onClose }: { c: any; onClose: () => void }) {
     onClose()
   }
   const aceitar = () => { if (c.estab === 'vermelho') { setModo('vencida'); return } void gravar('aceito') }
+  const desfazer = async () => {
+    setSalvando(true)
+    try { await t04Rpc('triagem_t04_desfazer', { p_tubo: c.registro?.id, p_justificativa: just }); toast.success('Ação desfeita com justificativa.'); onClose() }
+    catch (e) { toast.error(erroTexto(e)) } finally { setSalvando(false) }
+  }
+  const podeDecidir = !c.ja || (c.t04 && (c.registro?.resultado === 'aceito' || c.registro?.recoleta_estado === 'realizada'))
 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-3xl" onKeyDown={e => { if (e.key === 'Enter' && !modo && !c.ja && !salvando && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); aceitar() } }}>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" onKeyDown={e => { if (e.key === 'Enter' && !modo && !aliquota && !reimprimir && !c.ja && !salvando && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); aceitar() } }}>
         <DialogHeader><DialogTitle>{c.l.paciente} {idadeTexto(c.l.nascimento) && <span className="text-sm font-normal text-muted-foreground">· {idadeTexto(c.l.nascimento)}</span>}
           {c.l.urgente && <Badge className="ml-2" variant="destructive">Urgente</Badge>}</DialogTitle></DialogHeader>
         <p className="font-mono text-sm">{c.r.tubo.hash} · {c.r.tubo.codigo} · {c.origem}</p>
+        {c.mae && <Button variant="link" className="h-auto justify-start p-0" onClick={() => void onAbrir(c.mae.codigo_alfanumerico)}>Alíquota de {c.mae.codigo_alfanumerico}</Button>}
+        {c.filhos?.length > 0 && <div className="flex flex-wrap gap-2"><span className="text-sm font-semibold">Tubos filhos:</span>{c.filhos.map((t: TuboTriagemT04) => <Button key={t.id} size="sm" variant="outline" onClick={() => void onAbrir(t.codigo_alfanumerico)}>{t.codigo_alfanumerico}</Button>)}</div>}
+        {c.registro?.resultado === 'rejeitado' && <p className="text-sm text-destructive"><b>Rejeitado · {c.registro.recoleta_estado === 'realizada' ? 'Recoleta realizada' : 'Aguardando recoleta'}</b> · {c.registro.motivo_texto}</p>}
+        {c.registro?.resultado === 'aceito_ressalva' && <p className="text-sm"><Badge variant="outline">Aceito com ressalva</Badge> {c.registro.motivo_texto} · {c.registro.justificativa} · {c.registro.triado_por_nome} · {fmtDataHora(c.registro.triado_em)}</p>}
         <p className="text-sm"><b>Exames:</b> {c.r.tubo.examesNomes.join(', ')} · <b>Material:</b> {c.r.material} · <b>Coleta:</b> {fmtDataHora(c.r.coletadoEm)}</p>
         <div className="flex flex-wrap gap-2">{c.destinos.map((d: any) => (
           <span key={d.chave} className="rounded-lg px-4 py-3 text-2xl font-bold text-white" style={{ background: corDestino(d.chave) }}>{d.nome}</span>))}</div>
@@ -195,16 +249,24 @@ function CartaoTriagem({ c, onClose }: { c: any; onClose: () => void }) {
             <Textarea id="just-tri" value={just} onChange={e => setJust(e.target.value)} />
           </div>
         )}
+        {modo === 'desfazer' && <div className="space-y-2"><Label htmlFor="desfazer-triagem">Justificativa *</Label><Textarea id="desfazer-triagem" value={just} onChange={e => setJust(e.target.value)} /></div>}
+        {c.t04 && !modo && <div className="flex flex-wrap gap-2">
+          {!c.registro?.aliquota_mae_id && c.registro?.resultado !== 'rejeitado' && c.estab !== 'vermelho' && has('triagem.aliquota') && c.r.exames.length > 0 && <Button variant="outline" onClick={() => setAliquota(true)}><Scissors className="mr-2 h-4 w-4" />Gerar alíquota</Button>}
+          {c.registro?.aliquota_mae_id && <Button variant="outline" onClick={() => setReimprimir(true)}>Etiqueta da alíquota</Button>}
+          {c.registro && c.registro.resultado !== 'aceito' && c.registro.recoleta_estado !== 'realizada' && has(c.registro.resultado === 'rejeitado' ? 'triagem.rejeitar' : 'triagem.ressalva') && <Button variant="outline" onClick={() => { setJust(''); setModo('desfazer') }}>{c.registro.resultado === 'rejeitado' ? 'Desfazer rejeição' : 'Retirar ressalva'}</Button>}
+        </div>}
         <DialogFooter className="flex-wrap gap-2">
-          {(modo === 'rejeitado' || modo === 'aceito_ressalva') ? <>
+          {modo === 'desfazer' ? <><Button variant="outline" onClick={() => setModo(null)}>Voltar</Button><Button disabled={salvando || just.trim().length < 5} onClick={() => void desfazer()}>Confirmar</Button></> : (modo === 'rejeitado' || modo === 'aceito_ressalva') ? <>
             <Button variant="outline" onClick={() => { setModo(null); setMotivo('') }}>Voltar</Button>
-            <Button disabled={salvando || !motivo} onClick={() => void gravar(modo)}>{modo === 'rejeitado' ? 'Confirmar rejeição' : 'Confirmar ressalva'}</Button>
+            <Button disabled={salvando || !motivo || (modo === 'aceito_ressalva' && just.trim().length < 5)} onClick={() => void gravar(modo)}>{modo === 'rejeitado' ? 'Confirmar rejeição' : 'Confirmar ressalva'}</Button>
           </> : <>
-            <Button variant="outline" size="lg" disabled={!!c.ja || !has('triagem.rejeitar')} onClick={() => setModo('rejeitado')}>Rejeitar</Button>
-            <Button variant="outline" size="lg" disabled={!!c.ja || !has('triagem.ressalva')} onClick={() => setModo('aceito_ressalva')}>Aceitar com ressalva</Button>
-            {modo !== 'vencida' && <Button size="lg" disabled={!!c.ja || salvando} onClick={aceitar}>Aceitar (Enter)</Button>}
+            <Button variant="outline" size="lg" disabled={!podeDecidir || !has('triagem.rejeitar')} onClick={() => setModo('rejeitado')}>Rejeitar</Button>
+            <Button variant="outline" size="lg" disabled={!podeDecidir || !has('triagem.ressalva')} onClick={() => setModo('aceito_ressalva')}>Aceitar com ressalva</Button>
+            {modo !== 'vencida' && <Button size="lg" disabled={(!!c.ja && c.registro?.recoleta_estado !== 'realizada') || salvando} onClick={aceitar}>{c.registro?.recoleta_estado === 'realizada' ? 'Aceitar recoleta' : 'Aceitar (Enter)'}</Button>}
           </>}
         </DialogFooter>
+        {aliquota && <AliquotaDialog c={c} onClose={onClose} />}
+        {reimprimir && <AliquotaDialog c={c} existentes={[c.registro]} onClose={() => setReimprimir(false)} />}
       </DialogContent>
     </Dialog>
   )

@@ -1,3 +1,10 @@
+# Triagem Lab — T04
+- [x] Rejeição: reutiliza recollection do pedido e recoleta do Apoio; fila na origem, selo, motivo, aviso por permissão e pendência Paciente avisado; desfazer com justificativa antes da coleta; indicador.
+- [x] Ressalva: nota individual por resultado, selo na Análise, retirada auditada antes da liberação.
+- [x] Alíquota: filhos com códigos próprios, exames transferidos, rastreabilidade e etiqueta secundária no serviço existente; coleta e XML/remessas do Apoio preservados.
+- [x] Habilitado somente labsaude; testes em banco isolado e prévia da etiqueta com dados fictícios, sem acessar a empresa nem imprimir fisicamente.
+- [ ] Conferência visual do fluxo logado e impressão física: não autorizadas neste pedido; nenhum acesso à labsaude realizado.
+
 # Triagem Lab — T02 Malote na unidade
 - [x] Passo 0 respondido e confirmado (dois códigos aceitos; unidade = origem do atendimento).
 - [x] Banco: malotes e tubos, número sequencial, um malote ativo por tubo, ações com permissão e auditoria; liga/desliga por empresa (só labsaude ligada).

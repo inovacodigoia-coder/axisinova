@@ -1520,6 +1520,27 @@
       "when": 1795917706637,
       "tag": "0216_triagem_triar_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 217,
+      "version": "7",
+      "when": 1795925646242,
+      "tag": "0217_triagem_t04_acoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1795925954215,
+      "tag": "0218_triagem_t04_rastreio",
+      "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1795926146325,
+      "tag": "0219_triagem_t04_aceitar_recoleta",
+      "breakpoints": true
     }
   ]
 }

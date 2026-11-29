@@ -21,9 +21,12 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useMotivosColeta } from '@/hooks/useMotivosColeta'
 import { TIPOS_MOTIVO } from '@/lib/motivosColeta'
+import { useTriagemT04Ativo } from '@/hooks/useTriagemT04'
+import { RecoletasTriagemSection } from '@/components/lab/triagem/RecoletasTriagemSection'
 
 export default function LabColetaPage() {
   const { user } = useAuth()
+  const t04 = useTriagemT04Ativo()
   const cadTubos = useMateriaisTubos(user?.companyId)
   // Fila de coleta: só pedidos aguardando coleta (filtro no servidor), de qualquer data
   const { orders, updateOrder, refresh } = useAttendanceCadastro({ ...FILA_TEMPO_REAL, statuses: STATUS_FILA_COLETA })
@@ -93,6 +96,8 @@ export default function LabColetaPage() {
   const collectionOrders = useMemo(() => {
     return (orders || [])
       .filter(o => {
+        // T04 recoletas use the same pedido/recollection, but appear in the origin-scoped section.
+        if (t04.data && (o.labGuides || []).some(g => (g.exams || []).some((e: any) => e.recollection?.triagemId && e.recollection?.geraRecoleta && !e.collected))) return false;
         // Regra: se status 'open', só mostra se houver pelo menos um exame coletado
         if (o?.status === 'open') {
           return false;
@@ -114,7 +119,7 @@ export default function LabColetaPage() {
         }
       })
       .filter(o => (o.exams || []).length > 0) as LabAttendanceOrder[]
-  }, [orders])
+  }, [orders, t04.data])
 
 
   const filteredOrders = collectionOrders.filter(order => {
@@ -368,6 +373,7 @@ export default function LabColetaPage() {
   return (
 
     <div className="space-y-6">
+      <RecoletasTriagemSection />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Fila de Coleta</h1>

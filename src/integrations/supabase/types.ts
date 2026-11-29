@@ -7197,6 +7197,7 @@ export type Database = {
           retest_requested_by: string | null
           retificado_em: string | null
           status: string
+          triagem_ressalva: Json | null
           typed_at: string | null
           typed_by: string | null
           updated_at: string
@@ -7224,6 +7225,7 @@ export type Database = {
           retest_requested_by?: string | null
           retificado_em?: string | null
           status?: string
+          triagem_ressalva?: Json | null
           typed_at?: string | null
           typed_by?: string | null
           updated_at?: string
@@ -7251,6 +7253,7 @@ export type Database = {
           retest_requested_by?: string | null
           retificado_em?: string | null
           status?: string
+          triagem_ressalva?: Json | null
           typed_at?: string | null
           typed_by?: string | null
           updated_at?: string
@@ -11276,18 +11279,21 @@ export type Database = {
           alterado_por: string | null
           ativo: boolean
           company_id: string
+          t04_ativo: boolean
         }
         Insert: {
           alterado_em?: string
           alterado_por?: string | null
           ativo?: boolean
           company_id: string
+          t04_ativo?: boolean
         }
         Update: {
           alterado_em?: string
           alterado_por?: string | null
           ativo?: boolean
           company_id?: string
+          t04_ativo?: boolean
         }
         Relationships: [
           {
@@ -11364,9 +11370,16 @@ export type Database = {
       }
       triagem_tubo: {
         Row: {
+          aliquota_mae_id: string | null
+          categoria_nc: string | null
           codigo_alfanumerico: string
           codigo_amostra: string
+          coletor: Json | null
           company_id: string
+          dados_tubo: Json
+          desfeito_em: string | null
+          desfeito_justificativa: string | null
+          desfeito_por: string | null
           destinos: Json
           estabilidade: string | null
           exame_ids: string[]
@@ -11376,6 +11389,11 @@ export type Database = {
           motivo_id: string | null
           motivo_texto: string | null
           order_id: string
+          origem_id: string | null
+          paciente_avisado_em: string | null
+          paciente_avisado_nome: string | null
+          paciente_avisado_por: string | null
+          recoleta_estado: string | null
           resultado: string
           sem_transporte: boolean
           triado_em: string
@@ -11384,9 +11402,16 @@ export type Database = {
           tubo_indice: number
         }
         Insert: {
+          aliquota_mae_id?: string | null
+          categoria_nc?: string | null
           codigo_alfanumerico: string
           codigo_amostra: string
+          coletor?: Json | null
           company_id: string
+          dados_tubo?: Json
+          desfeito_em?: string | null
+          desfeito_justificativa?: string | null
+          desfeito_por?: string | null
           destinos?: Json
           estabilidade?: string | null
           exame_ids?: string[]
@@ -11396,6 +11421,11 @@ export type Database = {
           motivo_id?: string | null
           motivo_texto?: string | null
           order_id: string
+          origem_id?: string | null
+          paciente_avisado_em?: string | null
+          paciente_avisado_nome?: string | null
+          paciente_avisado_por?: string | null
+          recoleta_estado?: string | null
           resultado: string
           sem_transporte?: boolean
           triado_em?: string
@@ -11404,9 +11434,16 @@ export type Database = {
           tubo_indice: number
         }
         Update: {
+          aliquota_mae_id?: string | null
+          categoria_nc?: string | null
           codigo_alfanumerico?: string
           codigo_amostra?: string
+          coletor?: Json | null
           company_id?: string
+          dados_tubo?: Json
+          desfeito_em?: string | null
+          desfeito_justificativa?: string | null
+          desfeito_por?: string | null
           destinos?: Json
           estabilidade?: string | null
           exame_ids?: string[]
@@ -11416,6 +11453,11 @@ export type Database = {
           motivo_id?: string | null
           motivo_texto?: string | null
           order_id?: string
+          origem_id?: string | null
+          paciente_avisado_em?: string | null
+          paciente_avisado_nome?: string | null
+          paciente_avisado_por?: string | null
+          recoleta_estado?: string | null
           resultado?: string
           sem_transporte?: boolean
           triado_em?: string
@@ -11424,6 +11466,13 @@ export type Database = {
           tubo_indice?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "triagem_tubo_aliquota_mae_id_fkey"
+            columns: ["aliquota_mae_id"]
+            isOneToOne: false
+            referencedRelation: "triagem_tubo"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "triagem_tubo_company_id_fkey"
             columns: ["company_id"]
@@ -15651,6 +15700,178 @@ export type Database = {
         }[]
       }
       triagem_semear_padroes: { Args: never; Returns: undefined }
+      triagem_t04_aliquotar: {
+        Args: {
+          p_exames: string[]
+          p_mae: string
+          p_quantidade: number
+          p_recipiente: string
+        }
+        Returns: {
+          aliquota_mae_id: string | null
+          categoria_nc: string | null
+          codigo_alfanumerico: string
+          codigo_amostra: string
+          coletor: Json | null
+          company_id: string
+          dados_tubo: Json
+          desfeito_em: string | null
+          desfeito_justificativa: string | null
+          desfeito_por: string | null
+          destinos: Json
+          estabilidade: string | null
+          exame_ids: string[]
+          id: string
+          justificativa: string | null
+          malote_tubo_id: string | null
+          motivo_id: string | null
+          motivo_texto: string | null
+          order_id: string
+          origem_id: string | null
+          paciente_avisado_em: string | null
+          paciente_avisado_nome: string | null
+          paciente_avisado_por: string | null
+          recoleta_estado: string | null
+          resultado: string
+          sem_transporte: boolean
+          triado_em: string
+          triado_por: string | null
+          triado_por_nome: string | null
+          tubo_indice: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "triagem_tubo"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      triagem_t04_ativo: { Args: never; Returns: boolean }
+      triagem_t04_avisar: {
+        Args: { p_avisado: boolean; p_tubo: string }
+        Returns: undefined
+      }
+      triagem_t04_coletar: {
+        Args: { p_data: string; p_tubo: string }
+        Returns: undefined
+      }
+      triagem_t04_coletor: {
+        Args: { p_company: string; p_origem: string; p_user: string }
+        Returns: boolean
+      }
+      triagem_t04_decidir: {
+        Args: {
+          p_justificativa: string
+          p_motivo: string
+          p_resultado: string
+          p_tubo: string
+        }
+        Returns: undefined
+      }
+      triagem_t04_desfazer: {
+        Args: { p_justificativa: string; p_tubo: string }
+        Returns: undefined
+      }
+      triagem_t04_indicadores: {
+        Args: never
+        Returns: {
+          categoria: string
+          coletor: Json
+          exame: string
+          motivo: string
+          total: number
+          unidade: string
+        }[]
+      }
+      triagem_t04_recoletas: {
+        Args: { p_origem: string }
+        Returns: {
+          aliquota_mae_id: string | null
+          categoria_nc: string | null
+          codigo_alfanumerico: string
+          codigo_amostra: string
+          coletor: Json | null
+          company_id: string
+          dados_tubo: Json
+          desfeito_em: string | null
+          desfeito_justificativa: string | null
+          desfeito_por: string | null
+          destinos: Json
+          estabilidade: string | null
+          exame_ids: string[]
+          id: string
+          justificativa: string | null
+          malote_tubo_id: string | null
+          motivo_id: string | null
+          motivo_texto: string | null
+          order_id: string
+          origem_id: string | null
+          paciente_avisado_em: string | null
+          paciente_avisado_nome: string | null
+          paciente_avisado_por: string | null
+          recoleta_estado: string | null
+          resultado: string
+          sem_transporte: boolean
+          triado_em: string
+          triado_por: string | null
+          triado_por_nome: string | null
+          tubo_indice: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "triagem_tubo"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      triagem_t04_tubos: {
+        Args: { p_order: string }
+        Returns: {
+          aliquota_mae_id: string | null
+          categoria_nc: string | null
+          codigo_alfanumerico: string
+          codigo_amostra: string
+          coletor: Json | null
+          company_id: string
+          dados_tubo: Json
+          desfeito_em: string | null
+          desfeito_justificativa: string | null
+          desfeito_por: string | null
+          destinos: Json
+          estabilidade: string | null
+          exame_ids: string[]
+          id: string
+          justificativa: string | null
+          malote_tubo_id: string | null
+          motivo_id: string | null
+          motivo_texto: string | null
+          order_id: string
+          origem_id: string | null
+          paciente_avisado_em: string | null
+          paciente_avisado_nome: string | null
+          paciente_avisado_por: string | null
+          recoleta_estado: string | null
+          resultado: string
+          sem_transporte: boolean
+          triado_em: string
+          triado_por: string | null
+          triado_por_nome: string | null
+          tubo_indice: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "triagem_tubo"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      triagem_t04_unidades: {
+        Args: never
+        Returns: {
+          id: string
+          nome: string
+        }[]
+      }
       triagem_tem_permissao: { Args: { _perm: string }; Returns: boolean }
       triagem_triar: {
         Args: {
