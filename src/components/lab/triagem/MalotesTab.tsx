@@ -26,7 +26,7 @@ interface Rota { id: string; nome: string; origem_ids: string[]; destino_id: str
 interface TuboRow { id: string; malote_id: string; codigo_amostra: string; codigo_alfanumerico: string; status: string; ativo: boolean; dados: any; coletado_em: string | null; aviso: string | null; incluido_por_nome: string | null; incluido_em: string; removido_por_nome: string | null; removido_em: string | null }
 interface Malote { id: string; numero: number; origem_id: string; destino_id: string; rota_id: string | null; saida_prevista: string | null; condicao_id: string; lacre: string | null; status: StatusMalote; transportador: string | null; temp_saida: number | null; temp_saida_fora_faixa: boolean; temp_saida_justificativa: string | null; fechado_por_nome: string | null; fechado_em: string | null; despachado_em: string | null; created_at: string }
 
-function bip(ok: boolean) {
+export function bip(ok: boolean) {
   try {
     const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
     const o = ctx.createOscillator(); const g = ctx.createGain()
@@ -34,10 +34,10 @@ function bip(ok: boolean) {
     g.gain.value = 0.15; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + (ok ? 0.12 : 0.35))
   } catch { /* sem som */ }
 }
-const erroTexto = (e: any) => String(e?.message || e || 'Não foi possível concluir.').replace(/^.*?ERROR:\s*/, '')
+export const erroTexto = (e: any) => String(e?.message || e || 'Não foi possível concluir.').replace(/^.*?ERROR:\s*/, '')
 
 /** Dados do tubo para exibir/gravar: exames, material, coleta e bancada, na mesma ordem das etiquetas. */
-function resolverTubo(l: any) {
+export function resolverTubo(l: any) {
   const exams: any[] = (l.lab_guides || []).flatMap((g: any) => g?.exams || [])
   const tubos = tubosDoPedido({ protocolo: l.protocolo, empresa_seq: l.empresa_seq, lab_guides: l.lab_guides, resultados: {}, guardados: [] } as any)
   const t = tubos[l.tubo_indice - 1]

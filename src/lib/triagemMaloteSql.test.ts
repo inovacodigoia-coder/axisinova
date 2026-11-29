@@ -35,12 +35,19 @@ beforeAll(async () => {
     CREATE TABLE lab_relatorios_modulo(company_id uuid PRIMARY KEY, ativo boolean, alterado_por uuid, alterado_em timestamptz);
     CREATE TABLE origins(id uuid PRIMARY KEY, company_id uuid, name text, papel_laboratorio boolean DEFAULT false, laboratorio_destino_id uuid);
     INSERT INTO origins VALUES('${MATRIZ}','${C}','MATRIZ',true,NULL),('${NORTE}','${C}','NORTE',false,'${MATRIZ}'),('${SUL}','${C}','SUL',false,'${MATRIZ}');
-    CREATE TABLE triagem_rota(id uuid PRIMARY KEY, company_id uuid, ativo boolean, origem_ids uuid[]);
+    CREATE TABLE triagem_rota(id uuid PRIMARY KEY, company_id uuid, ativo boolean, origem_ids uuid[], transito_max_min int);
     CREATE TABLE triagem_condicao_transporte(id uuid PRIMARY KEY, company_id uuid, nome text, temp_min numeric, temp_max numeric, ativo boolean DEFAULT true);
     INSERT INTO triagem_condicao_transporte VALUES('${AMB}','${C}','Ambiente',15,25,true);
-    CREATE TABLE patients(id uuid PRIMARY KEY, name text);
+    CREATE TABLE patients(id uuid PRIMARY KEY, name text, birth_date date);
+    CREATE TABLE lab_motivo_coleta(id uuid PRIMARY KEY, company_id uuid, tipo text, descricao text, ativo boolean, aparece_triagem boolean, exige_justificativa boolean);
+    INSERT INTO lab_motivo_coleta VALUES('00000000-0000-4000-8000-0000000000e1','${C}','rejeitar','Hemólise',true,true,false),
+      ('00000000-0000-4000-8000-0000000000e2','${C}','ressalva','Lipemia',true,true,false),
+      ('00000000-0000-4000-8000-0000000000e3','${C}','adiar','Jejum',true,false,false);
+    CREATE TABLE user_notifications(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, company_id uuid, title text, message text, category text, priority text, action_route text);
+    CREATE TABLE user_origin_preferences(user_id uuid, company_id uuid, origin_id uuid);
+    INSERT INTO user_origin_preferences VALUES('00000000-0000-4000-8000-000000000012','${C}','${NORTE}');
     CREATE TABLE attendance_orders(id uuid PRIMARY KEY, company_id uuid, order_number text, protocol text, empresa_seq int, status text,
-      origin_id uuid, origin_name text, patient_id uuid, patient_name text, lab_guides jsonb, created_at timestamptz DEFAULT now());
+      origin_id uuid, origin_name text, patient_id uuid, patient_name text, lab_guides jsonb, created_at timestamptz DEFAULT now(), is_urgent boolean DEFAULT false);
     CREATE TABLE apoio_auditoria(company_id uuid, tabela text, registro_id text, acao text, antes jsonb, depois jsonb, usuario_id uuid);
     CREATE FUNCTION apoio_auditar() RETURNS trigger LANGUAGE plpgsql AS $$
     DECLARE rec jsonb := to_jsonb(coalesce(NEW, OLD));
@@ -63,6 +70,10 @@ beforeAll(async () => {
   `)
   await db.exec(readFileSync('drizzle/migrations/0211_triagem_malote_t02.sql', 'utf8').replace(/'7858af33-878e-40c4-9305-e912cc6655c3'/g, `'${C}'`))
   await db.exec(readFileSync('drizzle/migrations/0212_triagem_malote_localizar_fix.sql', 'utf8'))
+  await db.exec(readFileSync('drizzle/migrations/0213_triagem_t03_recebimento_triagem.sql', 'utf8'))
+  await db.exec(readFileSync('drizzle/migrations/0214_triagem_localizar_receber_triar.sql', 'utf8'))
+  await db.exec(readFileSync('drizzle/migrations/0215_triagem_receber_nc_fix.sql', 'utf8'))
+  await db.exec(readFileSync('drizzle/migrations/0216_triagem_triar_fix.sql', 'utf8'))
   const guias = JSON.stringify([{ exams: [coletado('a'), coletado('b'), coletado('c')] }])
   await db.query(`INSERT INTO attendance_orders VALUES($1,$2,'1-01','1-01',1,'in_analysis',$3,'NORTE',NULL,'PACIENTE TESTE',$4)`, [PED, C, NORTE, guias])
   await db.query(`INSERT INTO attendance_orders VALUES($1,$2,'2-02','2-02',1,'in_analysis',$3,'SUL',NULL,'PACIENTE SUL',$4)`, [PED_SUL, C, SUL, guias])
@@ -111,5 +122,50 @@ describe('T02 malote NORTE → MATRIZ', () => {
     await db.query(`SELECT triagem_malote_incluir_tubo($1,$2,1,'{}',now(),NULL)`, [r.r.id, PED_SUL])
     await db.query(`SELECT triagem_malote_cancelar($1,'malote errado')`, [r.r.id])
     expect(await um(`SELECT count(*)::int n FROM triagem_malote_tubo WHERE order_id=$1 AND ativo`, [PED_SUL])).toEqual({ n: 0 })
+  })
+})
+
+describe('T03 recebimento e triagem', () => {
+  let mal = ''
+  const REJ = '00000000-0000-4000-8000-0000000000e1', RES = '00000000-0000-4000-8000-0000000000e2', ADIAR = '00000000-0000-4000-8000-0000000000e3'
+  const hashDo = (i: number) => generateSampleHash(buildSampleCode('1-01', i, 1))
+  it('recebe a 12 °C em Ambiente → não conformidade de temperatura', async () => {
+    mal = (await um<{ id: string }>(`SELECT id FROM triagem_malote WHERE numero = 1`)).id
+    const r = await um<{ r: any }>(`SELECT triagem_malote_receber($1,'integro',12) r`, [mal])
+    expect(r.r.nao_conformidades).toEqual(['Temperatura de transporte fora da faixa'])
+  })
+  it('bipa 2 de 3, fecha: 1 faltante, divergência e aviso para NORTE', async () => {
+    expect((await um<{ r: any }>(`SELECT triagem_conferir_tubo($1,$2,1) r`, [mal, PED])).r.situacao).toBe('recebido')
+    expect((await um<{ r: any }>(`SELECT triagem_conferir_tubo($1,$2,2) r`, [mal, PED])).r.situacao).toBe('recebido')
+    const f = await um<{ r: any }>(`SELECT triagem_conferencia_fechar($1) r`, [mal])
+    expect(f.r).toEqual({ faltantes: 1, sobras: 0 })
+    expect((await um(`SELECT status FROM triagem_malote WHERE id=$1`, [mal]))).toEqual({ status: 'recebido_divergencia' })
+    const n = await um<{ message: string }>(`SELECT message FROM user_notifications`)
+    expect(n.message).toBe(`Tubo ${hashDo(3)} não chegou no malote Nº 1`)
+  })
+  it('faltante bipado depois baixa a divergência', async () => {
+    const r = await um<{ r: any }>(`SELECT triagem_malote_criar($1,$2,NULL,NULL,$3,NULL) r`, [NORTE, MATRIZ, AMB])
+    await db.query(`SELECT triagem_malote_incluir_tubo($1,$2,3,'{}',now(),NULL)`, [r.r.id, PED])
+    await db.query(`SELECT triagem_malote_fechar($1,NULL,20,NULL)`, [r.r.id])
+    await db.query(`SELECT triagem_malote_despachar($1,'Motorista')`, [r.r.id])
+    await db.query(`SELECT triagem_malote_receber($1,'integro',20)`, [r.r.id])
+    await db.query(`SELECT triagem_conferir_tubo($1,$2,3)`, [r.r.id, PED])
+    await db.query(`SELECT triagem_triar($1,3,'aceito',NULL,NULL,'[]',NULL,'ok')`, [PED])
+    const b = await um<{ divergencia_baixada_em: string | null }>(`SELECT divergencia_baixada_em FROM triagem_malote_tubo WHERE status='faltante'`)
+    expect(b.divergencia_baixada_em).not.toBeNull()
+  })
+  it('aceita o tubo recebido e recusa triar de novo', async () => {
+    await db.query(`SELECT triagem_triar($1,1,'aceito',NULL,NULL,'[{"nome":"BIOQUÍMICA"}]',ARRAY['a'],'ok')`, [PED])
+    expect(await erro(`SELECT triagem_triar($1,1,'aceito',NULL,NULL,'[]',NULL,'ok')`, [PED])).toMatch('já triado')
+  })
+  it('estabilidade vencida não aceita sem rejeitar ou ressalva; motivo da Coleta é recusado', async () => {
+    expect(await erro(`SELECT triagem_triar($1,2,'aceito',NULL,NULL,'[]',NULL,'vermelho')`, [PED])).toMatch('Estabilidade vencida')
+    expect(await erro(`SELECT triagem_triar($1,2,'rejeitado',$2,NULL,'[]',NULL,'vermelho')`, [PED, ADIAR])).toMatch('motivo da Triagem')
+    expect(await erro(`SELECT triagem_triar($1,2,'aceito_ressalva',$2,'',  '[]',NULL,'vermelho')`, [PED, RES])).toMatch('justificativa')
+    await db.query(`SELECT triagem_triar($1,2,'rejeitado',$2,NULL,'[]',NULL,'vermelho')`, [PED, REJ])
+    expect(await um(`SELECT resultado, motivo_texto FROM triagem_tubo WHERE tubo_indice=2`)).toEqual({ resultado: 'rejeitado', motivo_texto: 'Hemólise' })
+  })
+  it('tubo de unidade com malote e não recebido não é triado', async () => {
+    expect(await erro(`SELECT triagem_triar($1,1,'aceito',NULL,NULL,'[]',NULL,'ok')`, [PED_SUL])).toMatch('não foi recebido')
   })
 })

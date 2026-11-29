@@ -11002,6 +11002,7 @@ export type Database = {
           cancelado_motivo: string | null
           company_id: string
           condicao_id: string
+          conferencia_fechada_em: string | null
           created_at: string
           criado_por: string | null
           criado_por_nome: string | null
@@ -11014,6 +11015,8 @@ export type Database = {
           fechado_por_nome: string | null
           id: string
           lacre: string | null
+          lacre_chegada: string | null
+          nao_conformidades: string[]
           numero: number
           observacao: string | null
           origem_id: string
@@ -11027,6 +11030,7 @@ export type Database = {
           temp_saida: number | null
           temp_saida_fora_faixa: boolean
           temp_saida_justificativa: string | null
+          transito_min: number | null
           transportador: string | null
           updated_at: string
         }
@@ -11034,6 +11038,7 @@ export type Database = {
           cancelado_motivo?: string | null
           company_id: string
           condicao_id: string
+          conferencia_fechada_em?: string | null
           created_at?: string
           criado_por?: string | null
           criado_por_nome?: string | null
@@ -11046,6 +11051,8 @@ export type Database = {
           fechado_por_nome?: string | null
           id?: string
           lacre?: string | null
+          lacre_chegada?: string | null
+          nao_conformidades?: string[]
           numero: number
           observacao?: string | null
           origem_id: string
@@ -11059,6 +11066,7 @@ export type Database = {
           temp_saida?: number | null
           temp_saida_fora_faixa?: boolean
           temp_saida_justificativa?: string | null
+          transito_min?: number | null
           transportador?: string | null
           updated_at?: string
         }
@@ -11066,6 +11074,7 @@ export type Database = {
           cancelado_motivo?: string | null
           company_id?: string
           condicao_id?: string
+          conferencia_fechada_em?: string | null
           created_at?: string
           criado_por?: string | null
           criado_por_nome?: string | null
@@ -11078,6 +11087,8 @@ export type Database = {
           fechado_por_nome?: string | null
           id?: string
           lacre?: string | null
+          lacre_chegada?: string | null
+          nao_conformidades?: string[]
           numero?: number
           observacao?: string | null
           origem_id?: string
@@ -11091,6 +11102,7 @@ export type Database = {
           temp_saida?: number | null
           temp_saida_fora_faixa?: boolean
           temp_saida_justificativa?: string | null
+          transito_min?: number | null
           transportador?: string | null
           updated_at?: string
         }
@@ -11164,12 +11176,18 @@ export type Database = {
           coletado_em: string | null
           company_id: string
           dados: Json
+          divergencia_baixada_em: string | null
+          divergencia_baixada_obs: string | null
+          fora_do_malote: boolean
           id: string
           incluido_em: string
           incluido_por: string | null
           incluido_por_nome: string | null
           malote_id: string
           order_id: string
+          recebido_em: string | null
+          recebido_por: string | null
+          recebido_por_nome: string | null
           removido_em: string | null
           removido_por: string | null
           removido_por_nome: string | null
@@ -11184,12 +11202,18 @@ export type Database = {
           coletado_em?: string | null
           company_id: string
           dados?: Json
+          divergencia_baixada_em?: string | null
+          divergencia_baixada_obs?: string | null
+          fora_do_malote?: boolean
           id?: string
           incluido_em?: string
           incluido_por?: string | null
           incluido_por_nome?: string | null
           malote_id: string
           order_id: string
+          recebido_em?: string | null
+          recebido_por?: string | null
+          recebido_por_nome?: string | null
           removido_em?: string | null
           removido_por?: string | null
           removido_por_nome?: string | null
@@ -11204,12 +11228,18 @@ export type Database = {
           coletado_em?: string | null
           company_id?: string
           dados?: Json
+          divergencia_baixada_em?: string | null
+          divergencia_baixada_obs?: string | null
+          fora_do_malote?: boolean
           id?: string
           incluido_em?: string
           incluido_por?: string | null
           incluido_por_nome?: string | null
           malote_id?: string
           order_id?: string
+          recebido_em?: string | null
+          recebido_por?: string | null
+          recebido_por_nome?: string | null
           removido_em?: string | null
           removido_por?: string | null
           removido_por_nome?: string | null
@@ -11328,6 +11358,98 @@ export type Database = {
             columns: ["destino_id"]
             isOneToOne: false
             referencedRelation: "origins"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      triagem_tubo: {
+        Row: {
+          codigo_alfanumerico: string
+          codigo_amostra: string
+          company_id: string
+          destinos: Json
+          estabilidade: string | null
+          exame_ids: string[]
+          id: string
+          justificativa: string | null
+          malote_tubo_id: string | null
+          motivo_id: string | null
+          motivo_texto: string | null
+          order_id: string
+          resultado: string
+          sem_transporte: boolean
+          triado_em: string
+          triado_por: string | null
+          triado_por_nome: string | null
+          tubo_indice: number
+        }
+        Insert: {
+          codigo_alfanumerico: string
+          codigo_amostra: string
+          company_id: string
+          destinos?: Json
+          estabilidade?: string | null
+          exame_ids?: string[]
+          id?: string
+          justificativa?: string | null
+          malote_tubo_id?: string | null
+          motivo_id?: string | null
+          motivo_texto?: string | null
+          order_id: string
+          resultado: string
+          sem_transporte?: boolean
+          triado_em?: string
+          triado_por?: string | null
+          triado_por_nome?: string | null
+          tubo_indice: number
+        }
+        Update: {
+          codigo_alfanumerico?: string
+          codigo_amostra?: string
+          company_id?: string
+          destinos?: Json
+          estabilidade?: string | null
+          exame_ids?: string[]
+          id?: string
+          justificativa?: string | null
+          malote_tubo_id?: string | null
+          motivo_id?: string | null
+          motivo_texto?: string | null
+          order_id?: string
+          resultado?: string
+          sem_transporte?: boolean
+          triado_em?: string
+          triado_por?: string | null
+          triado_por_nome?: string | null
+          tubo_indice?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "triagem_tubo_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "triagem_tubo_malote_tubo_id_fkey"
+            columns: ["malote_tubo_id"]
+            isOneToOne: false
+            referencedRelation: "triagem_malote_tubo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "triagem_tubo_motivo_id_fkey"
+            columns: ["motivo_id"]
+            isOneToOne: false
+            referencedRelation: "lab_motivo_coleta"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "triagem_tubo_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_orders"
             referencedColumns: ["id"]
           },
         ]
@@ -15441,8 +15563,32 @@ export type Database = {
           unit_id: string
         }[]
       }
+      triagem__baixar_faltante: {
+        Args: { p_company: string; p_hash: string; p_obs: string }
+        Returns: number
+      }
+      triagem__guarda: {
+        Args: { p_perm: string; p_rotulo: string }
+        Returns: string
+      }
+      triagem__localizar_guarda: { Args: never; Returns: string }
       triagem__malote_guarda: { Args: never; Returns: string }
       triagem__semear: { Args: { _company: string }; Returns: undefined }
+      triagem_conferencia_fechar: { Args: { p_malote: string }; Returns: Json }
+      triagem_conferir_incluir_sobra: {
+        Args: {
+          p_coletado_em: string
+          p_dados: Json
+          p_malote: string
+          p_order: string
+          p_tubo: number
+        }
+        Returns: string
+      }
+      triagem_conferir_tubo: {
+        Args: { p_malote: string; p_order: string; p_tubo: number }
+        Returns: Json
+      }
       triagem_malote_cancelar: {
         Args: { p_malote: string; p_motivo: string }
         Returns: undefined
@@ -15487,13 +15633,38 @@ export type Database = {
         Args: { p_malote: string; p_motivo: string }
         Returns: undefined
       }
+      triagem_malote_receber: {
+        Args: { p_lacre: string; p_malote: string; p_temp: number }
+        Returns: Json
+      }
       triagem_malote_remover_tubo: {
         Args: { p_tubo: string }
         Returns: undefined
       }
       triagem_modulo_ativo: { Args: never; Returns: boolean }
+      triagem_selos_pedido: {
+        Args: { p_pedido: string }
+        Returns: {
+          exame_id: string
+          resultado: string
+          triado_em: string
+        }[]
+      }
       triagem_semear_padroes: { Args: never; Returns: undefined }
       triagem_tem_permissao: { Args: { _perm: string }; Returns: boolean }
+      triagem_triar: {
+        Args: {
+          p_destinos: Json
+          p_estabilidade: string
+          p_exame_ids: string[]
+          p_justificativa: string
+          p_motivo: string
+          p_order: string
+          p_resultado: string
+          p_tubo: number
+        }
+        Returns: string
+      }
       usuario_origens_restricao_salvar: {
         Args: {
           _enabled: boolean

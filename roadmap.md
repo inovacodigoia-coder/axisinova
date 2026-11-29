@@ -3,7 +3,9 @@
 - [x] Banco: malotes e tubos, número sequencial, um malote ativo por tubo, ações com permissão e auditoria; liga/desliga por empresa (só labsaude ligada).
 - [x] Aba Malotes: filtros, card de tubos fora de malote, novo malote, bipar com som, avisos de condição/estabilidade, remover, fechar com temperatura, etiqueta, romaneio, despachar, reabrir, cancelar.
 - [x] Roteiro NORTE → MATRIZ conferido em banco isolado (6 testes). Teste na labsaude não feito: criar pedido real gera histórico permanente que não pode ser apagado.
-- [ ] T03 (recebimento no laboratório): aguarda o próximo prompt.
+- [x] T03: abas Receber (chegada, lacre, temperatura, trânsito, conferência esperado × recebido, faltante com aviso, sobra) e Triagem (fila, destino, relógio, aceitar/rejeitar/ressalva); selo "Triado" no Apoio. 12 testes isolados passaram.
+- [ ] T03 conferência na tela logado: não autorizado entrar na labsaude para criar dados.
+- [ ] Tarefa no Kanban da unidade para faltante: aguarda escolha do quadro.
 
 # Motivos de Coleta — escolher a tela (prompt-21)
 - [x] Levantamento prévio: só Configurações lia lab_motivo_coleta; Fila de Coleta não consultava motivos; Triagem Lab está em construção; tipos cancelar/adiar/rejeitar/ressalva; Digitação tem recoleta própria.

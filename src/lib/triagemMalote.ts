@@ -105,3 +105,52 @@ export async function imprimirEtiquetaMalote(m: MaloteEtiqueta, laboratorio?: st
   const r = await imprimirEtiquetas(TIPOS_DOCUMENTO.etiquetaCliente, [dadosEtiquetaMalote(m, laboratorio)])
   return r.mensagem || `Etiqueta do malote Nº ${m.numero} enviada para impressão`
 }
+
+export interface DestinoTubo { chave: string; nome: string; apoio: boolean }
+
+/** Destinos do tubo pelas bancadas congeladas no pedido: interna pelo nome, apoio como "APOIO: <laboratório>". */
+export function destinosDoTubo(exames: any[]): DestinoTubo[] {
+  const m = new Map<string, DestinoTubo>()
+  for (const e of exames || []) {
+    if (e?.cancelled === true) continue
+    const apoio = e?.bancadaTipo === 'apoio'
+    const nome = apoio ? `APOIO: ${String(e?.apoioNome || e?.bancadaNome || 'SEM LABORATÓRIO').toUpperCase()}` : String(e?.bancadaNome || 'SEM BANCADA').toUpperCase()
+    const chave = apoio ? `apoio:${e?.apoioId || nome}` : `b:${e?.bancadaId || e?.workbenchId || nome}`
+    if (!m.has(chave)) m.set(chave, { chave, nome, apoio })
+  }
+  return [...m.values()]
+}
+export const precisaAliquota = (d: DestinoTubo[]) => d.length > 1
+
+const PALETA = ['#2563EB', '#16A34A', '#9333EA', '#EA580C', '#0891B2', '#DB2777', '#CA8A04', '#4F46E5']
+export function corDestino(chave: string): string {
+  let h = 0
+  for (const ch of chave) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return PALETA[h % PALETA.length]
+}
+
+/** Previsão de chegada = despacho + tempo máximo da rota; atrasado quando passou. */
+export function previsaoChegada(despachadoEm: string | null, transitoMaxMin: number | null | undefined): Date | null {
+  if (!despachadoEm || !transitoMaxMin) return null
+  return new Date(new Date(despachadoEm).getTime() + transitoMaxMin * 60_000)
+}
+export const atrasado = (prev: Date | null, agora = Date.now()) => !!prev && agora > prev.getTime()
+
+export function idadeTexto(nascimento: string | null | undefined, agora = new Date()): string {
+  if (!nascimento) return ''
+  const n = new Date(nascimento)
+  if (Number.isNaN(n.getTime())) return ''
+  let a = agora.getFullYear() - n.getFullYear()
+  const m = agora.getMonth() - n.getMonth()
+  if (m < 0 || (m === 0 && agora.getDate() < n.getDate())) a--
+  return `${a} anos`
+}
+
+/** Ordem da fila da triagem: urgentes primeiro, depois a estabilidade mais perto de vencer (sem estabilidade por último). */
+export function ordenarFila<T extends { urgente: boolean; pctEstab: number | null }>(xs: T[]): T[] {
+  return [...xs].sort((a, b) => Number(b.urgente) - Number(a.urgente) || (b.pctEstab ?? -1) - (a.pctEstab ?? -1))
+}
+export function pctEstabilidade(coletadoEm: string | null, horas: number | null, agora = Date.now()): number | null {
+  if (!coletadoEm || !horas) return null
+  return (agora - new Date(coletadoEm).getTime()) / (horas * 3_600_000)
+}

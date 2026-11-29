@@ -5,6 +5,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { supabase } from '@/integrations/supabase/client'
 import { useTriagemPermissions } from '@/hooks/useTriagem'
 import { MalotesTab } from '@/components/lab/triagem/MalotesTab'
+import { RecebimentoTab } from '@/components/lab/triagem/RecebimentoTab'
+import { TriagemTab } from '@/components/lab/triagem/TriagemTab'
 
 export default function LabTriagemPage() {
   const { has } = useTriagemPermissions()
@@ -14,8 +16,8 @@ export default function LabTriagemPage() {
     void (supabase.rpc as any)('triagem_modulo_ativo').then(({ data }: any) => { if (vivo) setAtivo(data === true) })
     return () => { vivo = false }
   }, [])
-  const podeMalote = has('triagem.malote.despachar') || has('triagem.malote.receber')
-  const bloqueio = ativo === false ? 'A Triagem Lab não está ativa nesta empresa.' : !podeMalote ? 'Peça ao administrador a permissão "Montar e despachar malote" em Perfis de Acesso.' : null
+  const podeMalote = has('triagem.malote.despachar') || has('triagem.malote.receber') || has('triagem.triar')
+  const bloqueio = ativo === false ? 'A Triagem Lab não está ativa nesta empresa.' : !podeMalote ? 'Peça ao administrador uma permissão de malote ou triagem do grupo "Triagem Lab" em Perfis de Acesso.' : null
   return (
     <div className="space-y-6">
       <div>
@@ -28,9 +30,15 @@ export default function LabTriagemPage() {
           <p className="max-w-md text-sm text-muted-foreground">{bloqueio}</p>
         </Card>
       ) : (
-        <Tabs defaultValue="malotes">
-          <TabsList><TabsTrigger value="malotes">Malotes</TabsTrigger></TabsList>
+        <Tabs defaultValue={has('triagem.malote.despachar') ? 'malotes' : has('triagem.malote.receber') ? 'receber' : 'triagem'}>
+          <TabsList>
+            {has('triagem.malote.despachar') && <TabsTrigger value="malotes">Malotes</TabsTrigger>}
+            {has('triagem.malote.receber') && <TabsTrigger value="receber">Receber</TabsTrigger>}
+            {has('triagem.triar') && <TabsTrigger value="triagem">Triagem</TabsTrigger>}
+          </TabsList>
           <TabsContent value="malotes"><MalotesTab /></TabsContent>
+          <TabsContent value="receber"><RecebimentoTab /></TabsContent>
+          <TabsContent value="triagem"><TriagemTab /></TabsContent>
         </Tabs>
       )}
     </div>

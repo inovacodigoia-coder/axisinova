@@ -36,6 +36,15 @@ export function KanbanCardDrawer({ card, companyId, usuarios, onClose, onChanged
   const [info, setInfo] = useState<any>({})
   const [proximos, setProximos] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
+  const [triado, setTriado] = useState<{ resultado: string; triado_em: string } | null>(null)
+  useEffect(() => {
+    setTriado(null)
+    if (!card) return
+    void (supabase.rpc as any)('triagem_selos_pedido', { p_pedido: card.pedido_id }).then(({ data }: any) => {
+      const s = (data || []).find((x: any) => x.exame_id === String(card.exame_id) && x.resultado !== 'rejeitado')
+      setTriado(s || null)
+    })
+  }, [card?.pedido_id, card?.exame_id])
   const [comentario, setComentario] = useState('')
   const [feito, setFeito] = useState<{ id: string; obs: string } | null>(null)
   const [recoleta, setRecoleta] = useState<{ motivo: string; data: string; avisar: boolean } | null>(null)
@@ -100,6 +109,7 @@ export function KanbanCardDrawer({ card, companyId, usuarios, onClose, onChanged
               <Badge variant="outline">{STATUS_APOIO[card.status] || card.status}</Badge>
               {prazo.texto && <Badge variant="outline" className={prazo.cls}>{prazo.texto}</Badge>}
               <Badge variant="secondary">{card.apoio_manual ? 'Modo manual' : 'Automático'}</Badge>
+              {triado && <Badge variant="outline" className="border-emerald-500 text-emerald-700">Triado {fmtDataHora(triado.triado_em)}</Badge>}
             </div>
           </SheetHeader>
 

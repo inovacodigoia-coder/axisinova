@@ -1492,6 +1492,34 @@
       "when": 1795916679749,
       "tag": "0212_triagem_malote_localizar_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1795917392700,
+      "tag": "0213_triagem_t03_recebimento_triagem",
+      "breakpoints": true
+    },
+    {
+      "idx": 214,
+      "version": "7",
+      "when": 1795917430586,
+      "tag": "0214_triagem_localizar_receber_triar",
+      "breakpoints": true
+    },
+    {
+      "idx": 215,
+      "version": "7",
+      "when": 1795917662107,
+      "tag": "0215_triagem_receber_nc_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1795917706637,
+      "tag": "0216_triagem_triar_fix",
+      "breakpoints": true
     }
   ]
 }
