@@ -1555,6 +1555,13 @@
       "when": 1795960496692,
       "tag": "0221_triagem_t06_relatorios",
       "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1795966479782,
+      "tag": "0222_coleta_no_cadastro_triagem",
+      "breakpoints": true
     }
   ]
 }
