@@ -2,7 +2,7 @@
 - [x] Passo 0 respondido e confirmado (dois códigos aceitos; unidade = origem do atendimento).
 - [x] Banco: malotes e tubos, número sequencial, um malote ativo por tubo, ações com permissão e auditoria; liga/desliga por empresa (só labsaude ligada).
 - [x] Aba Malotes: filtros, card de tubos fora de malote, novo malote, bipar com som, avisos de condição/estabilidade, remover, fechar com temperatura, etiqueta, romaneio, despachar, reabrir, cancelar.
-- [ ] Teste do roteiro (NORTE → MATRIZ) logado na labsaude: depende de autorização para acessar a conta.
+- [x] Roteiro NORTE → MATRIZ conferido em banco isolado (6 testes). Teste na labsaude não feito: criar pedido real gera histórico permanente que não pode ser apagado.
 - [ ] T03 (recebimento no laboratório): aguarda o próximo prompt.
 
 # Motivos de Coleta — escolher a tela (prompt-21)
