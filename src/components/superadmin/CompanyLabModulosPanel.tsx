@@ -5,11 +5,12 @@ import { supabase } from '@/integrations/supabase/client'
 import { Switch } from '@/components/ui/switch'
 import { CadastroRapidoSwitch } from './CadastroRapidoSwitch'
 
-type Modulo = 'soroteca' | 'painel' | 'relatorios'
+type Modulo = 'soroteca' | 'painel' | 'relatorios' | 'triagem'
 const MODULOS: { id: Modulo; nome: string; detalhe: string }[] = [
   { id: 'soroteca', nome: 'Soroteca', detalhe: 'Guarda e descarte de amostras em estantes e geladeiras' },
   { id: 'painel', nome: 'Painel Operacional', detalhe: 'Painel do bioquímico no Setor Técnico' },
   { id: 'relatorios', nome: 'Relatórios Gerenciais', detalhe: 'Abas Produção, Rejeições e Resumo do Dia do Dashboard Laboratorial' },
+  { id: 'triagem', nome: 'Triagem Lab (malotes)', detalhe: 'Montar, fechar e despachar malotes das unidades de coleta' },
 ]
 
 /** Super Admin: liga/desliga os módulos do laboratório por empresa (nascem desligados). */
@@ -20,7 +21,7 @@ export function CompanyLabModulosPanel({ companyId }: { companyId: string }) {
     const { data, error } = await supabase.rpc('lab_modulos_situacao', { p_company: companyId })
     if (error) { setSituacao(null); return }
     const d = (data || {}) as Record<string, unknown>
-    setSituacao({ soroteca: d.soroteca === true, painel: d.painel === true, relatorios: d.relatorios === true })
+    setSituacao({ soroteca: d.soroteca === true, painel: d.painel === true, relatorios: d.relatorios === true, triagem: d.triagem === true })
   }, [companyId])
   useEffect(() => { void load() }, [load])
   if (!situacao) return null

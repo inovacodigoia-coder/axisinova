@@ -1,3 +1,10 @@
+# Triagem Lab — T02 Malote na unidade
+- [x] Passo 0 respondido e confirmado (dois códigos aceitos; unidade = origem do atendimento).
+- [x] Banco: malotes e tubos, número sequencial, um malote ativo por tubo, ações com permissão e auditoria; liga/desliga por empresa (só labsaude ligada).
+- [x] Aba Malotes: filtros, card de tubos fora de malote, novo malote, bipar com som, avisos de condição/estabilidade, remover, fechar com temperatura, etiqueta, romaneio, despachar, reabrir, cancelar.
+- [ ] Teste do roteiro (NORTE → MATRIZ) logado na labsaude: depende de autorização para acessar a conta.
+- [ ] T03 (recebimento no laboratório): aguarda o próximo prompt.
+
 # Motivos de Coleta — escolher a tela (prompt-21)
 - [x] Levantamento prévio: só Configurações lia lab_motivo_coleta; Fila de Coleta não consultava motivos; Triagem Lab está em construção; tipos cancelar/adiar/rejeitar/ressalva; Digitação tem recoleta própria.
 - [x] "Aparece em" com valores iniciais por tipo, obrigatório e ressalva somente na Triagem; 160 motivos de 10 empresas preservados, constraints confirmadas e auditoria existente mantida.

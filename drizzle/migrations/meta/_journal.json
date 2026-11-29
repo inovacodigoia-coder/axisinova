@@ -1478,6 +1478,20 @@
       "when": 1795916003027,
       "tag": "0210_motivos_coleta_aparece_em",
       "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1795916645846,
+      "tag": "0211_triagem_malote_t02",
+      "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1795916679749,
+      "tag": "0212_triagem_malote_localizar_fix",
+      "breakpoints": true
     }
   ]
 }
