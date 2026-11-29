@@ -1541,6 +1541,13 @@
       "when": 1795926146325,
       "tag": "0219_triagem_t04_aceitar_recoleta",
       "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1795960158657,
+      "tag": "0220_triagem_t05_painel",
+      "breakpoints": true
     }
   ]
 }
