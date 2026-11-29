@@ -3,6 +3,7 @@ import { useCadastroRapidoExames } from '@/hooks/useCadastroRapidoExames';
 import { moverDestaque, abreBuscaPeloTeclado, exameCombinaBusca } from '@/lib/cadastroRapido';
 import { materialPorNome, bancadaEtiquetaSeparada } from '@/lib/tubos'
 import { indiceExameNaGuia } from '@/lib/guiaExames'
+import { carimboColetaCadastro } from '@/lib/coletaNoCadastro'
 import { aplicarColetaPrevisao, coletaProgramadaDasGuias, formatarPrevisao, paraInputLocal } from '@/lib/previsaoColeta'
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -122,6 +123,13 @@ export function LabStep3GuidesProcedures({ state, update }: Props) {
   const [dupIndex, setDupIndex] = useState<number | null>(null);
   const [examSearch, setExamSearch] = useState('');
   const { ativo: cadastroRapido } = useCadastroRapidoExames();
+  // Triagem ligada na empresa: "Coletado = Sim" passa a carimbar o horário da coleta.
+  const [triagemAtiva, setTriagemAtiva] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    void (supabase.rpc as any)('triagem_modulo_ativo').then(({ data }: any) => { if (vivo) setTriagemAtiva(data === true) });
+    return () => { vivo = false };
+  }, [user?.companyId]);
   const [destaque, setDestaque] = useState(0);
   const examSearchRef = useRef<HTMLInputElement>(null);
   const [selectedExam, setSelectedExam] = useState<any>(null);
@@ -413,6 +421,7 @@ export function LabStep3GuidesProcedures({ state, update }: Props) {
       material: examMaterial,
       recipienteId: (selectedExam as any)?.materialTubos?.[materialPorNome(examMaterial)?.id ?? '']?.recipiente_id ?? null,
       collected: examCollected,
+      collectedAt: carimboColetaCadastro(examCollected, triagemAtiva, (editingExamIndex !== null ? activeGuide?.exams[editingExamIndex]?.collectedAt : (selectedExam as any)?.collectedAt) ?? null),
       isColeta: examCollected, // Consistent with other parts of the app
       quantity: 1,
       price: activeGuide?.plan === 'PARTICULAR' || convenio?.type === 'private' ? examPrice : undefined,
