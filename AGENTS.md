@@ -36,4 +36,4 @@
 - Laudo print history: only laudo_impressao_* RPCs. Why: immutable trail.
 - Portal extra deadline: RPC setter; order trigger adds to new items. Why: no recalc.
 - Order renumbering only by inserting into immutable attendance_order_renumeracao (trigger carries linked rows). Why: keep the old-number trail.
-- Hemo3p: lab_settings.hemo3p_sem_limites skips limits in hemo3p_estimar. Why: explicit no-limit.
+- Hemo3p: company gates rollout; equipment picks rules (3-part yes, 5-part no). Why: uniform.

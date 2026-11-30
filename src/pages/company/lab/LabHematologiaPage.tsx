@@ -289,13 +289,13 @@ export default function LabHematologiaPage() {
   const [instrumentKeys, setInstrumentKeys] = useState<Set<string>>(new Set())
   // Valores do aparelho em parâmetros ocultos (ex.: MID e Granulócitos do contador 3 partes), por nome
   const [ocultosAparelho, setOcultosAparelho] = useState<Record<string, string>>({})
-  const [cfg3p, setCfg3p] = useState<{ ativa: boolean; limiteLeucocitos: number; limiteMid: number; bastonetesZero: boolean }>({ ativa: false, limiteLeucocitos: 9000, limiteMid: 15, bastonetesZero: false })
+  const [hemo3pAtiva, setHemo3pAtiva] = useState(false)
   useEffect(() => {
     const cid = resolveCompanyId(user?.companyId)
     if (!cid) return
     let ok = true
-    supabase.from('lab_settings').select('hemo3p_estimativa_ativa, hemo3p_limite_leucocitos, hemo3p_limite_mid, hemo3p_bastonetes_zero').eq('company_id', cid).maybeSingle()
-      .then(({ data }: any) => { if (ok && data) setCfg3p({ ativa: !!data.hemo3p_estimativa_ativa, limiteLeucocitos: Number(data.hemo3p_limite_leucocitos) || 9000, limiteMid: Number(data.hemo3p_limite_mid) || 15, bastonetesZero: !!data.hemo3p_bastonetes_zero }) })
+    supabase.from('lab_settings').select('hemo3p_estimativa_ativa').eq('company_id', cid).maybeSingle()
+      .then(({ data }: any) => { if (ok) setHemo3pAtiva(!!data?.hemo3p_estimativa_ativa) })
     return () => { ok = false }
   }, [user?.companyId])
   const [saving, setSaving] = useState(false)
@@ -583,18 +583,18 @@ export default function LabHematologiaPage() {
     return () => { cancelled = true }
   }, [selected, resolvedParams, user?.companyId])
 
-  // Ajuste automático 3 partes (piloto Ielmo Marinho): entra como "valor do aparelho" da diferencial;
-  // o original continua salvo em instrument_value e qualquer digitação manual pausa o ajuste.
-  const { diffInstrument, ajusteAplicado, midAlto, estimados } = useMemo(() => {
+  // A empresa libera o recurso; o tipo do aparelho decide a regra (3 partes x 5 partes).
+  // O original continua salvo em instrument_value e qualquer digitação manual pausa o ajuste.
+  const ajuste3pAtivo = hemo3pAtiva && String(selectedEquipment?.differential_type || '').startsWith('3')
+  const { diffInstrument, ajusteAplicado, estimados } = useMemo(() => {
     const inst: Record<string, string> = Object.fromEntries(resolvedParams.filter(p => rawInstrumentValues[formKeyOfParam(p)] != null).map(p => [p.id, rawInstrumentValues[formKeyOfParam(p)]]))
-    const tresPartes = String(selectedEquipment?.differential_type || '').startsWith('3')
     const porNome = (re: RegExp) => Object.entries(ocultosAparelho).find(([n]) => re.test(normalizeText(n)) && !/absolut/.test(normalizeText(n)))?.[1]
-    const r = tresPartes && cfg3p.ativa
-      ? ajusteDiferencial3Partes(resolvedParams, inst, { midPct: porNome(/\bmid\b/), granPct: porNome(/granul/) }, cfg3p)
+    const r = ajuste3pAtivo
+      ? ajusteDiferencial3Partes(resolvedParams, inst, { midPct: porNome(/\bmid\b/), granPct: porNome(/granul/) })
       : null
     const valores = r?.status === 'aplicado' ? r.valores : null
-    return { diffInstrument: valores ? { ...inst, ...valores } : inst, ajusteAplicado: !!valores, midAlto: r?.status === 'mid_alto', estimados: new Set(Object.keys(valores || {})) }
-  }, [resolvedParams, rawInstrumentValues, selectedEquipment, ocultosAparelho, cfg3p])
+    return { diffInstrument: valores ? { ...inst, ...valores } : inst, ajusteAplicado: !!valores, estimados: new Set(Object.keys(valores || {})) }
+  }, [resolvedParams, rawInstrumentValues, ocultosAparelho, ajuste3pAtivo])
 
   // Calcula automaticamente os parâmetros com fórmula do catálogo
   useEffect(() => {
@@ -606,8 +606,8 @@ export default function LabHematologiaPage() {
     const updates: Record<string, string> = {}
     const diffRes = resolveDifferential(resolvedParams, Object.fromEntries(resolvedParams.map(p => [p.id, values[formKeyOfParam(p)] || ''])), diffInstrument)
     const differential = diffRes.values
-    // Só com a estimativa 3 partes ligada (Ielmo): lâmina ou estimativa → absolutos sempre pela fórmula
-    const absPelaFormula = cfg3p.ativa && (ajusteAplicado || diffRes.manual)
+    // Somente em aparelho de 3 partes liberado: lâmina ou estimativa → absolutos sempre pela fórmula
+    const absPelaFormula = ajuste3pAtivo && (ajusteAplicado || diffRes.manual)
     resolvedParams.forEach((param) => {
       if (differentialPercent(param)) {
         const key = formKeyOfParam(param)
@@ -621,7 +621,7 @@ export default function LabHematologiaPage() {
       if (computed && values[key] !== computed) updates[key] = computed
     })
     if (Object.keys(updates).length > 0) setValues((current) => ({ ...current, ...updates }))
-  }, [values, resolvedParams, instrumentKeys, rawInstrumentValues, examStatus, diffInstrument, cfg3p.ativa, ajusteAplicado])
+  }, [values, resolvedParams, instrumentKeys, rawInstrumentValues, examStatus, diffInstrument, ajuste3pAtivo, ajusteAplicado])
 
   const getValue = (key: string) => values[key] ?? ''
   const setValue = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }))
@@ -937,9 +937,6 @@ export default function LabHematologiaPage() {
           )}
           {ajusteAplicado && !differential.manual && (
             <span className="text-[10px] font-semibold text-sky-700">Diferencial estimada (contador 3 partes) — digitar a lâmina substitui</span>
-          )}
-          {midAlto && !differential.manual && (
-            <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-600"><AlertTriangle className="h-3 w-3 shrink-0" /> MID alto: fazer lâmina</span>
           )}
           {!diffBlock && diffOver && (
             <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-600">
