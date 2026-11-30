@@ -4,10 +4,11 @@ import { differentialCell, hematologyNumber, isAbsolute } from './hematologyDiff
 /**
  * Diferencial estimada de contador 3 partes (ligada por empresa em lab_settings.hemo3p_estimativa_ativa).
  * Vale só quando NÃO há lâmina: Leucócitos < limite e MID % < limite de MID.
- * Linf = Linf% do aparelho; Seg = Granulócitos%; Mono = MID% − 1; Eos = 1; Baso = 0; Bastonetes vazio.
+ * Linf = Linf% do aparelho; Seg = Granulócitos%; Mono = MID% − 1; Eos = 1; Baso = 0.
+ * Na Ielmo (hemo3p_bastonetes_zero), Bastonetes = 0 sem representar lâmina manual.
  * Inteiros pelo maior resto somando 100. Absolutos ficam com a fórmula do parâmetro.
  */
-export type Config3Partes = { limiteLeucocitos: number; limiteMid: number }
+export type Config3Partes = { limiteLeucocitos: number; limiteMid: number; bastonetesZero?: boolean }
 export type Resultado3Partes =
   | { status: 'aplicado'; valores: Record<string, string> }
   | { status: 'mid_alto' }
@@ -36,7 +37,7 @@ export function ajusteDiferencial3Partes(
   const pct = (c: string) => params.find(p => differentialCell(p) === c && !isAbsolute(p))
   const linfP = pct('lymphocytes')
   const segP = pct('segments') || pct('neutrophils')
-  const monoP = pct('monocytes'), eosP = pct('eosinophils'), basoP = pct('basophils')
+  const monoP = pct('monocytes'), eosP = pct('eosinophils'), basoP = pct('basophils'), bastP = pct('bands')
   const linf = linfP ? hematologyNumber(instrument[linfP.id]) : null
   const mid = hematologyNumber(ocultos.midPct)
   const gran = hematologyNumber(ocultos.granPct)
@@ -54,5 +55,6 @@ export function ajusteDiferencial3Partes(
   }
   const valores: Record<string, string> = { [linfP.id]: String(l), [segP.id]: String(s), [monoP.id]: String(m), [eosP.id]: '1' }
   if (basoP) valores[basoP.id] = '0'
+  if (cfg.bastonetesZero && bastP) valores[bastP.id] = '0'
   return { status: 'aplicado', valores }
 }

@@ -24,4 +24,11 @@ describe('diferencial estimada 3 partes', () => {
   it('sem MID/Gran do aparelho: não aplica', () => {
     expect(ajusteDiferencial3Partes(params, { '0': '7600', '2': '28,8' }, {}, cfg)).toBeNull()
   })
+  it('Ielmo: bastonetes automático é zero e a diferencial continua fechando 100%', () => {
+    const comBastonetes = [...params, { id: '6', name: 'Neutrófilos bastonetes (%)', unit: '%', reference: '', isCalculated: false }]
+    const r = ajusteDiferencial3Partes(comBastonetes, { '0': '5600', '2': '52,0' }, { midPct: '15,1', granPct: '32,9' }, { ...cfg, limiteMid: 16, bastonetesZero: true })
+    expect(r).toEqual({ status: 'aplicado', valores: { '2': '52', '1': '33', '3': '14', '4': '1', '5': '0', '6': '0' } })
+    if (r?.status !== 'aplicado') throw new Error('estimativa não aplicada')
+    expect(Object.values(r.valores).reduce((sum, value) => sum + Number(value), 0)).toBe(100)
+  })
 })

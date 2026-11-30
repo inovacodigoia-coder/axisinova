@@ -289,13 +289,13 @@ export default function LabHematologiaPage() {
   const [instrumentKeys, setInstrumentKeys] = useState<Set<string>>(new Set())
   // Valores do aparelho em parâmetros ocultos (ex.: MID e Granulócitos do contador 3 partes), por nome
   const [ocultosAparelho, setOcultosAparelho] = useState<Record<string, string>>({})
-  const [cfg3p, setCfg3p] = useState<{ ativa: boolean; limiteLeucocitos: number; limiteMid: number }>({ ativa: false, limiteLeucocitos: 9000, limiteMid: 15 })
+  const [cfg3p, setCfg3p] = useState<{ ativa: boolean; limiteLeucocitos: number; limiteMid: number; bastonetesZero: boolean }>({ ativa: false, limiteLeucocitos: 9000, limiteMid: 15, bastonetesZero: false })
   useEffect(() => {
     const cid = resolveCompanyId(user?.companyId)
     if (!cid) return
     let ok = true
-    supabase.from('lab_settings').select('hemo3p_estimativa_ativa, hemo3p_limite_leucocitos, hemo3p_limite_mid').eq('company_id', cid).maybeSingle()
-      .then(({ data }: any) => { if (ok && data) setCfg3p({ ativa: !!data.hemo3p_estimativa_ativa, limiteLeucocitos: Number(data.hemo3p_limite_leucocitos) || 9000, limiteMid: Number(data.hemo3p_limite_mid) || 15 }) })
+    supabase.from('lab_settings').select('hemo3p_estimativa_ativa, hemo3p_limite_leucocitos, hemo3p_limite_mid, hemo3p_bastonetes_zero').eq('company_id', cid).maybeSingle()
+      .then(({ data }: any) => { if (ok && data) setCfg3p({ ativa: !!data.hemo3p_estimativa_ativa, limiteLeucocitos: Number(data.hemo3p_limite_leucocitos) || 9000, limiteMid: Number(data.hemo3p_limite_mid) || 15, bastonetesZero: !!data.hemo3p_bastonetes_zero }) })
     return () => { ok = false }
   }, [user?.companyId])
   const [saving, setSaving] = useState(false)

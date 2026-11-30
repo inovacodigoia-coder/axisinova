@@ -7853,6 +7853,7 @@ export type Database = {
           company_id: string
           created_at: string | null
           email: string | null
+          hemo3p_bastonetes_zero: boolean
           hemo3p_estimativa_ativa: boolean
           hemo3p_limite_leucocitos: number
           hemo3p_limite_mid: number
@@ -7909,6 +7910,7 @@ export type Database = {
           company_id: string
           created_at?: string | null
           email?: string | null
+          hemo3p_bastonetes_zero?: boolean
           hemo3p_estimativa_ativa?: boolean
           hemo3p_limite_leucocitos?: number
           hemo3p_limite_mid?: number
@@ -7965,6 +7967,7 @@ export type Database = {
           company_id?: string
           created_at?: string | null
           email?: string | null
+          hemo3p_bastonetes_zero?: boolean
           hemo3p_estimativa_ativa?: boolean
           hemo3p_limite_leucocitos?: number
           hemo3p_limite_mid?: number
