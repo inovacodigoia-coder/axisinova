@@ -1,5 +1,12 @@
 # Tarefas
 
+## Portais Externos — busca de pacientes
+
+- [x] Diagnosticar pacientes ausentes e corrigir busca por nome sem acentos, independentemente da data
+- [x] Filtrar o período no servidor, com datas inicial/final e máximo de 30 dias
+- [x] Testar filtros, histórico e preservação dos acessos autorizados (35 testes; calendários e limite conferidos no portal real)
+- [ ] Corrigir vínculo do portal HOSPITAL da Ielmo: aguarda autorização para trocar a origem inexistente pela origem real dos pedidos
+
 ## Hemograma de 3 partes
 
 - [x] Bastonetes (%) = 0 nos novos resultados e nos hemogramas ainda não liberados, só na Ielmo; valor manual 1 preservado

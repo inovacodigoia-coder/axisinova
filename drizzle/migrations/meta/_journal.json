@@ -1583,6 +1583,13 @@
       "when": 1796053780086,
       "tag": "0225_hemo3p_regra_por_equipamento",
       "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1796300897263,
+      "tag": "0226_portal_busca_nome_periodo",
+      "breakpoints": true
     }
   ]
 }

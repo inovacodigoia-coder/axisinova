@@ -11,6 +11,8 @@ import { format, parseISO, isValid } from 'date-fns'
 import LaudoDocument from '@/components/lab/LaudoDocument'
 import PortalChatBubble from '@/components/portal/PortalChatBubble'
 import { dataLocalSaoPaulo } from '@/lib/workMapFilters'
+import { erroPeriodoPortal, normalizarNomePortal } from '@/lib/portalBusca'
+import { PortalDatePicker } from '@/components/lab/portals/PortalDatePicker'
 
 interface PortalExam {
   id: string
@@ -81,6 +83,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   not_released: 'Este laudo ainda não foi liberado.',
   forbidden: 'Este exame não pertence a este acesso.',
   blocked: 'Exame não disponível para visualização. Em caso de dúvidas, entre em contato com o laboratório responsável pela realização do exame.',
+  invalid_period: 'Selecione um período válido de no máximo 30 dias.',
 }
 
 interface PortalLaudo {
@@ -298,9 +301,27 @@ export default function ExternalPortalPage() {
   const [laudoLoading, setLaudoLoading] = useState<string | null>(null)
   const [laudoError, setLaudoError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [filterDate, setFilterDate] = useState(() => dataLocalSaoPaulo(new Date().toISOString()))
+  const [queryName, setQueryName] = useState('')
+  const [startDate, setStartDate] = useState(() => dataLocalSaoPaulo(new Date().toISOString()))
+  const [endDate, setEndDate] = useState(() => dataLocalSaoPaulo(new Date().toISOString()))
+  const [queryError, setQueryError] = useState<string | null>(null)
+  const [appliedFilters, setAppliedFilters] = useState('')
+  const filterKey = JSON.stringify([queryName, startDate, endDate])
+  const periodError = erroPeriodoPortal(startDate, endDate, queryName)
+  const searchPending = normalizarNomePortal(search) !== queryName
+  const requestId = useRef(0)
   const [pageSize, setPageSize] = useState(10)
   const [page, setPage] = useState(1)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQueryName(normalizarNomePortal(search)), 400)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
+  const searchParams = () => ({
+    p_code: codigo, p_password: password, p_name: queryName,
+    p_start: startDate || null, p_end: endDate || null,
+  })
 
   const fetchLaudo = async (examId: string): Promise<PortalLaudo | null> => {
     const { data: res, error: err } = await supabase.rpc('portal_fetch_laudo', {
@@ -366,10 +387,7 @@ export default function ExternalPortalPage() {
     e.preventDefault()
     setLoading(true)
     setError(null)
-    const { data: res, error: err } = await supabase.rpc('portal_fetch', {
-      p_code: codigo,
-      p_password: password,
-    } as never)
+    const { data: res, error: err } = await supabase.rpc('portal_fetch', searchParams() as never)
     if (err) {
       setError('Falha de conexão. Tente novamente.')
       setLoading(false)
@@ -386,6 +404,7 @@ export default function ExternalPortalPage() {
       setError(ERROR_MESSAGES[payload?.error || ''] || 'Não foi possível acessar.')
     } else {
       setData(payload)
+      setAppliedFilters(filterKey)
     }
     setLoading(false)
   }
@@ -395,34 +414,44 @@ export default function ExternalPortalPage() {
   // visível, ao voltar para a aba e pelo botão Atualizar).
   const [refreshing, setRefreshing] = useState(false)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
-  const refreshingRef = useRef(false)
   const loggedIn = !!data
   const refresh = async () => {
-    if (refreshingRef.current) return
-    refreshingRef.current = true
+    if (periodError && data?.access?.type !== 'paciente') return
+    const currentRequest = ++requestId.current
     setRefreshing(true)
+    setQueryError(null)
     try {
-      const { data: res, error: err } = await supabase.rpc('portal_fetch', {
-        p_code: codigo,
-        p_password: password,
-      } as never)
-      if (err || !res) return
+      const { data: res, error: err } = await supabase.rpc('portal_fetch', searchParams() as never)
+      if (currentRequest !== requestId.current) return
+      if (err || !res) {
+        setQueryError('Não foi possível atualizar os pacientes. Tente novamente.')
+        return
+      }
       const payload = res as unknown as PortalPayload
       if (payload.ok) {
         setData(payload)
+        setAppliedFilters(filterKey)
         setUpdatedAt(new Date())
+      } else if (payload.error === 'invalid_period') {
+        setQueryError(ERROR_MESSAGES.invalid_period)
       } else if (payload.error && payload.error !== 'locked') {
         // Acesso desativado ou senha trocada: volta para a tela de senha
         setData(null)
         setError(ERROR_MESSAGES[payload.error] || 'Não foi possível acessar.')
       }
     } finally {
-      refreshingRef.current = false
-      setRefreshing(false)
+      if (currentRequest === requestId.current) setRefreshing(false)
     }
   }
   const refreshRef = useRef(refresh)
   refreshRef.current = refresh
+  useEffect(() => {
+    if (!loggedIn) return
+    // Invalida a resposta anterior assim que o filtro muda.
+    ++requestId.current
+    if (!periodError) void refreshRef.current()
+    else setRefreshing(false)
+  }, [loggedIn, filterKey, periodError])
   useEffect(() => {
     if (!loggedIn) return
     setUpdatedAt((d) => d ?? new Date())
@@ -500,14 +529,8 @@ export default function ExternalPortalPage() {
 
   const allOrders = data.orders || []
   const withFilters = ['parceiro', 'local', 'medico'].includes(data.access?.type || '')
-  const term = search.trim().toLowerCase()
-  const filtered = withFilters
-    ? allOrders.filter(
-        (o) =>
-          (!filterDate || dataLocalSaoPaulo(o.created_at) === filterDate) &&
-          (!term || (o.patient_name || '').toLowerCase().includes(term)),
-      )
-    : allOrders
+  const awaitingFilters = withFilters && (searchPending || appliedFilters !== filterKey || !!periodError)
+  const filtered = awaitingFilters || queryError ? [] : allOrders
   const totalPages = withFilters ? Math.max(1, Math.ceil(filtered.length / pageSize)) : 1
   const curPage = Math.min(page, totalPages)
   const orders = withFilters ? filtered.slice((curPage - 1) * pageSize, curPage * pageSize) : filtered
@@ -520,7 +543,7 @@ export default function ExternalPortalPage() {
           <p className="text-sm text-muted-foreground text-center">{data.access?.name}</p>
           <div className="mt-1 flex items-center justify-center gap-2 text-[11px] text-muted-foreground">
             {updatedAt && <span>Atualizado às {format(updatedAt, 'HH:mm:ss')}</span>}
-            <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" disabled={refreshing} onClick={() => refresh()}>
+            <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" disabled={refreshing || (withFilters && !!periodError)} onClick={() => refresh()}>
               <RefreshCw className={`h-3 w-3 mr-1 ${refreshing ? 'animate-spin' : ''}`} /> Atualizar
             </Button>
           </div>
@@ -530,23 +553,18 @@ export default function ExternalPortalPage() {
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-6 space-y-4">
         {withFilters && (
           <Card>
-            <CardContent className="py-3 grid gap-2 sm:grid-cols-[1fr_auto_auto] items-end">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">Paciente</label>
+            <CardContent className="py-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end">
+              <div className="space-y-1 sm:col-span-3">
+                <label htmlFor="portal-paciente" className="text-xs font-medium text-muted-foreground">Paciente</label>
                 <Input
+                  id="portal-paciente"
                   placeholder="Buscar pelo nome do paciente"
                   value={search}
                   onChange={(e) => { setSearch(e.target.value); setPage(1) }}
                 />
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">Data</label>
-                <Input
-                  type="date"
-                  value={filterDate}
-                  onChange={(e) => { setFilterDate(e.target.value); setPage(1) }}
-                />
-              </div>
+              <PortalDatePicker label="Data inicial" value={startDate} onChange={(value) => { setStartDate(value); setPage(1) }} />
+              <PortalDatePicker label="Data final" value={endDate} onChange={(value) => { setEndDate(value); setPage(1) }} />
               <div className="space-y-1">
                 <label className="text-xs font-medium text-muted-foreground">Por página</label>
                 <select
@@ -561,7 +579,16 @@ export default function ExternalPortalPage() {
           </Card>
         )}
 
-        {orders.length === 0 && (
+        {withFilters && periodError && <p role="alert" className="text-sm text-destructive">{periodError}</p>}
+        {queryError && <p role="alert" className="text-sm text-destructive">{queryError}</p>}
+
+        {withFilters && (searchPending || refreshing || (awaitingFilters && !periodError && !queryError)) && (
+          <div role="status" className="py-10 text-center text-sm text-muted-foreground">
+            <Loader2 className="inline h-4 w-4 animate-spin mr-2" /> Buscando pacientes...
+          </div>
+        )}
+
+        {orders.length === 0 && !awaitingFilters && !refreshing && !queryError && (
           <Card>
             <CardContent className="py-10 text-center text-muted-foreground text-sm">
               {withFilters ? 'Nenhum paciente encontrado para os filtros escolhidos.' : 'Nenhum pedido encontrado para este acesso.'}
@@ -616,7 +643,7 @@ export default function ExternalPortalPage() {
                 <div className="border rounded-md divide-y">
                   {order.exams.map((exam) => {
                     const recRequestedAt = /^\d{4}-\d{2}-\d{2}/.test(exam.recollection?.requestedAt || '')
-                      ? exam.recollection!.requestedAt
+                      ? exam.recollection?.requestedAt
                       : null
                     const showRec = withFilters && !exam.blocked && !!exam.recollection
                     return (
