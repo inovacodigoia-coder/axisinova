@@ -6,6 +6,7 @@
 - [x] Filtrar o período no servidor, com datas inicial/final e máximo de 30 dias
 - [x] Testar filtros, histórico e preservação dos acessos autorizados (35 testes; calendários e limite conferidos no portal real)
 - Vínculo do portal HOSPITAL da Ielmo preservado: usuário não autorizou alteração da origem.
+- [ ] Nova verificação do paciente Joelson (27-07): origem do atendimento correta; acesso HOSPITAL ainda aponta para origem inexistente. Correção do vínculo do acesso aguarda autorização específica; teste final no portal depende de senha válida (acesso anterior recusado).
 
 ## Hemograma de 3 partes
 
