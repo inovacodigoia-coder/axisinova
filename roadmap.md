@@ -5,8 +5,9 @@
 - [x] Diagnosticar pacientes ausentes e corrigir busca por nome sem acentos, independentemente da data
 - [x] Filtrar o período no servidor, com datas inicial/final e máximo de 30 dias
 - [x] Testar filtros, histórico e preservação dos acessos autorizados (35 testes; calendários e limite conferidos no portal real)
-- Vínculo do portal HOSPITAL da Ielmo preservado: usuário não autorizou alteração da origem.
-- [ ] Nova verificação do paciente Joelson (27-07): origem do atendimento correta; acesso HOSPITAL ainda aponta para origem inexistente. Correção do vínculo do acesso aguarda autorização específica; teste final no portal depende de senha válida (acesso anterior recusado).
+- [x] Com autorização posterior, corrigir somente o vínculo do acesso HOSPITAL da Ielmo para a origem atual, sem alterar atendimentos, pacientes, senha ou laudos.
+- [x] Revisar todas as empresas: nenhum outro acesso local/parceiro com origem ausente ou inválida encontrado.
+- [ ] Conferir busca final no portal HOSPITAL com senha válida: credencial anterior recusada; vínculo e correspondência do pedido 27-07 verificados no banco.
 
 ## Hemograma de 3 partes
 
