@@ -5,7 +5,7 @@
 - [x] Diagnosticar pacientes ausentes e corrigir busca por nome sem acentos, independentemente da data
 - [x] Filtrar o período no servidor, com datas inicial/final e máximo de 30 dias
 - [x] Testar filtros, histórico e preservação dos acessos autorizados (35 testes; calendários e limite conferidos no portal real)
-- [ ] Corrigir vínculo do portal HOSPITAL da Ielmo: aguarda autorização para trocar a origem inexistente pela origem real dos pedidos
+- Vínculo do portal HOSPITAL da Ielmo preservado: usuário não autorizou alteração da origem.
 
 ## Hemograma de 3 partes
 
