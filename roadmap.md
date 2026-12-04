@@ -7,7 +7,7 @@
 - [x] Centralizar URL base, códigos, limites e exemplos do guia PDF e da documentação
 - [x] Criar configuração de URL base e obrigatoriedades editável somente pelo Super Admin
 - [x] Cobrir regras e consistência documental com testes automatizados (57 unitários + 28 SQL)
-- [ ] Concluir chamada externa com parceiro fictício, arquivá-lo e remover somente os dados descartáveis; aguarda e-mail de Super Admin para a sessão autorizada
+- [x] Chamada externa testada com parceiro fictício (422/202/409/200), autorização retirada e parceiro arquivado
 - [x] Registrar plano de reversão e resposta sobre domínio das funções
 
 ## Portais Externos — busca de pacientes
