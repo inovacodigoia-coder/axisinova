@@ -125,10 +125,9 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
       is_active: true,
       parent_code: null,
       parameter_order: null,
+      laudos: [{ code: 'L001', name: 'Laudo Padrão', order: 1, is_active: true }],
+      bench_laudos: [{ bench: 'Imunologia', laudo_code: 'L001' }],
     }],
-    page: 1,
-    limit: 2000,
-    total: 1,
   }, null, 2)
 
   const errorExamples = {

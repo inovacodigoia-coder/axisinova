@@ -1597,6 +1597,13 @@
       "when": 1796343475196,
       "tag": "0227_api_parceiros_protocolo_nascimento_documentacao",
       "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1796344443156,
+      "tag": "0228_api_parceiros_doc_url_texto",
+      "breakpoints": true
     }
   ]
 }

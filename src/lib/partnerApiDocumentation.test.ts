@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { generatePartnerIntegrationGuide } from '@/lib/partnerIntegrationGuide'
+import { buildApiGroups } from '@/data/apiDocs'
+import type { ApiPartner } from '@/types/api-partners.types'
 import { buildPartnerApiDocumentation, PARTNER_API_ERRORS } from '@/lib/partnerApiDocumentation'
 import { partnerApiDocEndpoints } from '@/data/partnerApiDocs'
 import type { PartnerApiDocumentationConfig } from '@/lib/partnerApiDocumentation'
@@ -24,6 +27,24 @@ describe('Etapa 5 — fonte única do PDF e /docs', () => {
     expect(outros.ordersUrl).toContain('https://nova.exemplo.com.br/')
     expect(outros.ordersUrl).not.toContain('api.exemplo.com.br')
     expect(partnerApiDocEndpoints(outros).every(ep => ep.baseUrl === outros.functionsBase)).toBe(true)
+    const grupo = buildApiGroups({ ...config, baseUrl: 'https://docs.exemplo.com.br' }).find(g => g.tag === 'parceiros')
+    expect(grupo?.endpoints.every(ep => ep.baseUrl === 'https://docs.exemplo.com.br/functions/v1')).toBe(true)
+  })
+
+  it('gera o PDF com a URL, os códigos e os exemplos da mesma fonte', async () => {
+    const partner: ApiPartner = {
+      id: 'p1', companyId: 'c1', type: 'hospital', name: 'Parceiro Fictício', document: '00000000000000',
+      contactEmail: 'teste@example.invalid', lastSyncAt: null,
+      authMethod: 'oauth2', apiAuthorized: true, status: 'active',
+      credentials: [{ method: 'oauth2', clientId: 'axis_cid_teste', masked: 'axis••••teste', createdAt: '2026-12-04', revokedAt: null }],
+      createdAt: '2026-12-04', archivedAt: null,
+    }
+    const pdf = await generatePartnerIntegrationGuide(partner, [{ code: 'TESTE1', name: 'Exame Fictício', workbench: 'Teste' }], config, { salvar: false })
+    const texto = (pdf.internal.pages as unknown as string[][]).flat().join('\n')
+    expect(pdf.getNumberOfPages()).toBeGreaterThan(1)
+    expect(texto).toContain('https://api.exemplo.com.br/functions/v1/partner-orders')
+    expect(texto).toContain('DUPLICATE_EXAM_CODE')
+    expect(texto).toContain('77/minuto por parceiro')
   })
 
   it('usa limites lidos da configuração e documenta campos, reenvio e lista reais', () => {

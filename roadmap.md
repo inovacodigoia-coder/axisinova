@@ -2,12 +2,13 @@
 
 ## API de Parceiros — Etapa 5
 
-- [ ] Levantar contagens de protocolo, nascimento e exames repetidos, sem alterar pedidos
-- [ ] Exigir protocolo e nascimento conforme as chaves; detalhar reenvios e recusar exames repetidos
-- [ ] Centralizar URL base, códigos, limites e exemplos do guia PDF e da documentação
-- [ ] Criar configuração de URL base editável somente pelo Super Admin
-- [ ] Cobrir regras e consistência documental com testes automatizados
-- [ ] Validar com parceiro fictício arquivado ao final e registrar plano de reversão
+- [x] Levantar contagens: 17 pedidos, nenhum sem protocolo/nascimento e nenhum exame repetido; Belarmina envia os dois campos
+- [x] Exigir protocolo e nascimento conforme as chaves; detalhar reenvios e recusar exames repetidos
+- [x] Centralizar URL base, códigos, limites e exemplos do guia PDF e da documentação
+- [x] Criar configuração de URL base e obrigatoriedades editável somente pelo Super Admin
+- [x] Cobrir regras e consistência documental com testes automatizados (57 unitários + 28 SQL)
+- [ ] Concluir chamada externa com parceiro fictício, arquivá-lo e remover somente os dados descartáveis; aguarda e-mail de Super Admin para a sessão autorizada
+- [x] Registrar plano de reversão e resposta sobre domínio das funções
 
 ## Portais Externos — busca de pacientes
 

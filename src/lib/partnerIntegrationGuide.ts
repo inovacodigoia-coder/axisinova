@@ -23,6 +23,7 @@ export async function generatePartnerIntegrationGuide(
   partner: ApiPartner,
   catalog: PartnerCatalogExam[] = [],
   runtimeConfig?: PartnerApiDocumentationConfig,
+  options: { salvar?: boolean } = {},
 ) {
   const config = runtimeConfig ?? await fetchPartnerApiDocumentationConfig()
   const content = buildPartnerApiDocumentation(config)
@@ -198,5 +199,6 @@ export async function generatePartnerIntegrationGuide(
   h1('9. Boas práticas e suporte')
   bullets(content.boasPraticas)
   footer()
-  doc.save(`Guia-Integracao-API-${slug(partner.name)}.pdf`)
+  if (options.salvar !== false) doc.save(`Guia-Integracao-API-${slug(partner.name)}.pdf`)
+  return doc
 }

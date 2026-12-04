@@ -215,7 +215,7 @@ export default function SystemSettingsPage() {
             <button
               disabled={savingPartner}
               onClick={savePartner}
-              className="gradient-bg inline-flex items-center gap-2 rounded-lg px-6 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60"
+              className="gradient-bg inline-flex items-center gap-2 rounded-lg px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:brightness-110 disabled:opacity-60"
             >
               <Save className="h-4 w-4" /> {savingPartner ? 'Salvando...' : 'Salvar configuração da API'}
             </button>
