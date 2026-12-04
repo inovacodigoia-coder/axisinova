@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect, useMemo, type ReactNode } from 'react'
 import { normalizarColetas } from '@/lib/coletasEtiqueta'
+import { buscarEmBlocos } from '@/lib/buscarEmBlocos'
 import type { Doctor, Specialty, Convenio, Exam, Procedure, LabWorkbench } from '@/types/registers.types'
 import { DEMO_DOCTORS, DEMO_SPECIALTIES, DEMO_CONVENIOS, DEMO_EXAMS, DEMO_PROCEDURES, isDemoCompany } from '@/mocks/registers.mock'
 import { useAuth } from '@/context/AuthContext'
@@ -23,6 +24,7 @@ interface RegistersContextValue {
   isLoading: boolean
   /** Pede a carga dos cadastros (chamado sozinho por useRegisters). */
   solicitarCarga: () => void
+  recarregarExames: () => Promise<void>
   addDoctor: (d: Doctor) => void
   updateDoctor: (d: Doctor) => void
   removeDoctor: (id: string) => void
@@ -150,6 +152,13 @@ export function RegistersProvider({ children }: { children: ReactNode }) {
   // nem na escolha de perfil, e sem duplicar quando há outro provedor mais próximo da tela).
   const [cargaSolicitada, setCargaSolicitada] = useState(false)
   const solicitarCarga = useCallback(() => setCargaSolicitada(true), [])
+  const recarregarExames = useCallback(async () => {
+    if (isDemo || !companyId) return
+    try {
+      const { linhas } = await buscarEmBlocos<any>((de, ate) => supabase.from('exams').select('*').eq('company_id', companyId).order('id').range(de, ate), { tela: 'Catálogo de Exames' })
+      setExams(linhas.map(mapExamRow))
+    } catch { toast.error('Não foi possível atualizar o catálogo de exames') }
+  }, [isDemo, companyId])
 
   // Load from Supabase
   useEffect(() => {
@@ -421,7 +430,7 @@ export function RegistersProvider({ children }: { children: ReactNode }) {
     if (isDemo) return
     
     try {
-      const { error } = await runWithRetry(async () => await supabase.from('exams').update({
+      const { data, error } = await runWithRetry(async () => await supabase.from('exams').update({
         name: e.name, 
         tuss_code: e.tussCode || null, 
         ...(e.sigtapCode !== undefined ? { sigtap_code: e.sigtapCode.trim() || null } : {}),
@@ -455,7 +464,7 @@ export function RegistersProvider({ children }: { children: ReactNode }) {
         ...(e.coletasEtiqueta !== undefined ? { coletas_etiqueta: normalizarColetas(e.coletasEtiqueta) } : {}),
         default_material: e.defaultMaterial || null,
         workbench_id: e.workbenchId || null
-      } as any).eq('id', e.id))
+      } as any).eq('id', e.id).select().single())
 
       if (error) { 
         console.error('[updateExam] Error:', error); 
@@ -472,6 +481,7 @@ export function RegistersProvider({ children }: { children: ReactNode }) {
         }
         throw error;
       }
+      if (data) setExams(prev => prev.map(x => x.id === e.id ? mapExamRow(data) : x))
     } catch (err) {
       console.error('[updateExam] Caught error:', err);
       throw err;
@@ -603,7 +613,7 @@ export function RegistersProvider({ children }: { children: ReactNode }) {
 
   return (
     <RegistersContext.Provider value={{
-      doctors, specialties, convenios, exams, procedures, workbenches, isDemo, isLoading, solicitarCarga,
+      doctors, specialties, convenios, exams, procedures, workbenches, isDemo, isLoading, solicitarCarga, recarregarExames,
       addDoctor, updateDoctor, removeDoctor,
       addSpecialty, updateSpecialty, removeSpecialty,
       addConvenio, updateConvenio, removeConvenio,

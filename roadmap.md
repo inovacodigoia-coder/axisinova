@@ -1,5 +1,11 @@
 # Tarefas
 
+## Material do Catálogo de Exames
+
+- [x] Confirmar Beta-HCG Qualitativo de Touros salvo como Soro no exame e L001, sem alterar dados históricos.
+- [x] Atualizar catálogo ao voltar à lista e reler o exame após salvar; manter padrão entre materiais selecionados.
+- [x] Nove testes passaram: seleção, salvamento com releitura e atualização da lista; compilação OK. Conferência com login real não realizada nesta tarefa.
+
 ## API de Parceiros — Etapa 5
 
 - [x] Levantar contagens: 17 pedidos, nenhum sem protocolo/nascimento e nenhum exame repetido; Belarmina envia os dois campos

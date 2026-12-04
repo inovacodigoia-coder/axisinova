@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { MateriaisAceitos } from '@/components/lab/catalog/MateriaisAceitos'
+import { alternarMaterialCatalogo, materialPadraoCatalogo } from '@/lib/catalogoMaterial'
 import { ColetasEtiquetaCard } from '@/components/lab/catalog/ColetasEtiquetaCard'
 import { supabase } from '@/integrations/supabase/client'
 import { useExamLaudos, ensureDefaultLaudo } from '@/hooks/useExamLaudos'
@@ -315,7 +316,7 @@ export default function LabCatalogFormPage() {
         resultDeadlineDays: isDefaultLaudo ? examData.resultDeadlineDays : (baseLaudo?.result_deadline_days ?? examData.resultDeadlineDays),
         workbenchId: examBancadaId,
         selectedMaterials: isDefaultLaudo ? examData.selectedMaterials : (baseLaudo?.selected_materials || []),
-        defaultMaterial: isDefaultLaudo ? examData.defaultMaterial : (baseLaudo?.default_material || ''),
+        defaultMaterial: isDefaultLaudo ? materialPadraoCatalogo(examData.selectedMaterials, examData.defaultMaterial) : (baseLaudo?.default_material || ''),
         materialTubos: isDefaultLaudo ? ((examData as any).materialTubos || {}) : ((baseLaudo as any)?.material_tubos || {}),
         referenceValues: isDefaultLaudo ? examData.referenceValues : (baseLaudo?.reference_values || []),
         parameters: isDefaultLaudo ? (parameters || []) : (baseLaudo?.parameters || []),
@@ -363,7 +364,7 @@ export default function LabCatalogFormPage() {
                 result_deadline_days: examData.resultDeadlineDays ?? null,
                 workbench_id: examData.workbenchId || null,
                 selected_materials: examData.selectedMaterials || [],
-                default_material: examData.defaultMaterial || null,
+                default_material: materialPadraoCatalogo(examData.selectedMaterials, examData.defaultMaterial) || null,
                 material_tubos: (examData as any).materialTubos || {},
               } as any)
               .eq('id', selectedLaudoId)
@@ -379,7 +380,7 @@ export default function LabCatalogFormPage() {
               resultDeadlineDays: examData.resultDeadlineDays,
               workbenchId: examBancadaId,
               selectedMaterials: examData.selectedMaterials,
-              defaultMaterial: examData.defaultMaterial,
+              defaultMaterial: materialPadraoCatalogo(examData.selectedMaterials, examData.defaultMaterial),
             })
           }
           // Liga o laudo padrão à bancada do exame (se ainda não houver ligação)
@@ -711,15 +712,10 @@ function GeneralInfoSection({
   }, [])
 
   const toggleMaterial = (mat: string) => {
-    setSelectedMaterials(prev => {
-      const newMaterials = prev.includes(mat) 
-        ? prev.filter(m => m !== mat) 
-        : [...prev, mat]
-      
-      // Use setExamData to ensure it persists in the form state
-      onChange({ selectedMaterials: newMaterials })
-      return newMaterials
-    })
+    const next = alternarMaterialCatalogo(selectedMaterials, defaultMaterial, mat)
+    setSelectedMaterials(next.selectedMaterials)
+    setDefaultMaterial(next.defaultMaterial)
+    onChange(next)
   }
 
   const handleSetDefault = (mat: string) => {

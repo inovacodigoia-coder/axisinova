@@ -1,4 +1,5 @@
 import { CatalogSpreadsheetActions } from '@/components/lab/catalog/CatalogSpreadsheetActions'
+import { materialPadraoCatalogo } from '@/lib/catalogoMaterial'
 import { useState, useEffect, useMemo } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -42,7 +43,8 @@ import {
 
 export default function LabCatalogPage() {
   const navigate = useNavigate()
-  const { exams: registeredExams, isLoading, removeExam, workbenches } = useRegisters()
+  const { exams: registeredExams, isLoading, removeExam, workbenches, recarregarExames } = useRegisters()
+  useEffect(() => { void recarregarExames() }, [recarregarExames])
   const [view, setView] = useState<'grid' | 'list'>('list')
   const [search, setSearch] = useState('')
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
@@ -69,7 +71,7 @@ export default function LabCatalogPage() {
       id: e.id,
       code: (e.internalCode || e.tussCode || 'S/C').toUpperCase(),
       name: e.name || 'Sem nome',
-      material: e.defaultMaterial || 'Soro', 
+      material: materialPadraoCatalogo(e.selectedMaterials || [], e.defaultMaterial || '') || 'Soro',
       workbenchId: e.workbenchId,
       workbench: workbenches?.find(w => w.id === e.workbenchId)?.name || 'Sem Bancada',
       status: e.isActive ? 'active' : 'inactive'
