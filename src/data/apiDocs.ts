@@ -4,6 +4,9 @@
  * a página /docs é gerada automaticamente a partir deste arquivo.
  */
 
+import { buildPartnerApiDocumentation, type PartnerApiDocumentationConfig } from '@/lib/partnerApiDocumentation'
+import { partnerApiDocEndpoints } from '@/data/partnerApiDocs'
+
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export type Scope = 'company' | 'system' | 'partner'
 
@@ -19,6 +22,8 @@ export interface ApiEndpoint {
   id: string
   method: HttpMethod
   path: string
+  /** Base dinâmica usada pelos endpoints de parceiros. */
+  baseUrl?: string
   summary: string
   description?: string
   scope: Scope
@@ -39,7 +44,7 @@ export const API_INFO = {
   version: '1.0.0',
   description:
     'API do sistema de gestão clínica e laboratorial AxisInova. Endpoints de plataforma (Edge Functions), procedures do banco (RPC) e acesso a dados via REST com RLS por empresa.',
-  updatedAt: '2026-09-16',
+  updatedAt: '2026-12-04',
 }
 
 // Host oficial da API. O domínio do site serve apenas o app web e não roteia
@@ -51,6 +56,13 @@ const FUNCTIONS_BASE = `${API_ROOT}/functions/v1`
 const REST_BASE = `${API_ROOT}/rest/v1`
 
 export const API_BASES = { functions: FUNCTIONS_BASE, rest: REST_BASE }
+
+const DEFAULT_PARTNER_DOCUMENTATION = buildPartnerApiDocumentation({
+  baseUrl: API_ROOT,
+  exigirProtocolo: true,
+  exigirNascimento: true,
+  limites: {},
+})
 
 export const API_GROUPS: ApiGroup[] = [
   {
@@ -584,233 +596,8 @@ export const API_GROUPS: ApiGroup[] = [
   },
   {
     tag: 'parceiros',
-    description:
-      'Integração para parceiros externos (laboratórios, clínicas, convênios, médicos solicitantes) enviarem pedidos de atendimento com paciente e exames. Autenticação recomendada: OAuth2 client credentials.',
-    endpoints: [
-      {
-        id: 'fn-oauth-token-partner',
-        method: 'POST',
-        path: '/oauth-token',
-        summary: 'Obter token de acesso (OAuth2 client credentials)',
-        description:
-          'Fluxo client_credentials (RFC 6749 §4.4). Troca client_id + client_secret por um access_token JWT de curta duração (3600s). Mesmo endpoint usado por equipamentos de laboratório; o escopo do token varia conforme o tipo de credencial (parceiro vs. instrumento). Não há refresh token — solicite outro token quando expirar.',
-        scope: 'company',
-        auth: 'Público (credenciais no corpo ou Basic)',
-        params: [
-          { name: 'grant_type', in: 'body', type: 'string', required: true, description: 'Deve ser "client_credentials"' },
-          { name: 'client_id', in: 'body', type: 'string', required: true, description: 'Client ID gerado no cadastro do parceiro' },
-          { name: 'client_secret', in: 'body', type: 'string', required: true, description: 'Client Secret exibido apenas na criação' },
-        ],
-        requestExample: `{
-  "grant_type": "client_credentials",
-  "client_id": "axis_cid_...",
-  "client_secret": "••••••••••••••••"
-}`,
-        responseExample: `{
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "token_type": "Bearer",
-  "expires_in": 3600
-}
-
-// erro
-{ "error": "invalid_client", "error_description": "Credenciais inválidas ou revogadas" }`,
-      },
-      {
-        id: 'fn-partner-orders-create',
-        method: 'POST',
-        path: '/partner-orders',
-        summary: 'Enviar pedido de atendimento (paciente + exames)',
-        description:
-          'Endpoint principal da integração de parceiros. Valida CPF e códigos de exame e registra o pedido na fila "Pedidos Recebidos" do parceiro. O paciente NÃO é cadastrado e o atendimento NÃO é criado automaticamente: isso ocorre apenas quando a equipe do laboratório seleciona o pedido e confirma a criação, respeitando a origem selecionada e a numeração sequencial de pedidos. Se qualquer código de exame não for reconhecido, o pedido inteiro é rejeitado. O parceiro precisa estar com "Autorizado a criar pedidos via API" ativo. Limites: corpo até 256 KB; até 50 exames por pedido (código até 20 caracteres); nome e nome_social até 200 caracteres; observacoes_gerais e observacao_atendimento até 2.000; hospital, setor, leito, numero_prontuario, estado_civil, etnia, rg, tipo_sanguineo e campos do endereço até 200; alergias, condicoes_cronicas e medicacoes_continuas com até 50 itens de até 200 caracteres; peso_kg de 0,2 a 500 e altura_m de 0,2 a 2,8 (aceita vírgula decimal); e-mail válido até 254 caracteres; telefone com 8 a 13 dígitos (máscara é ignorada); datas reais no calendário (AAAA-MM-DD ou DD/MM/AAAA), com data_nascimento entre 1900 e hoje. Caracteres de controle e de direção de texto são removidos e os espaços das pontas aparados; quebras de linha só são mantidas nas observações. Fila: no máximo 500 pedidos aguardando autorização por parceiro e 2.000 por empresa. Erros nunca repetem o valor enviado, só o nome do campo.',
-        scope: 'partner',
-        auth: 'Authorization: Bearer <access_token> (OAuth2)',
-        params: [
-          { name: 'Authorization', in: 'header', type: 'string', required: true, description: 'Bearer <access_token> obtido em /oauth-token' },
-          { name: 'protocolo_parceiro', in: 'body', type: 'string', required: false, description: 'Identificador do pedido no sistema do parceiro (deve ser único). Mesma regra da consulta GET: apenas letras, números, hífen, underline e ponto, de 1 a 64 caracteres' },
-          { name: 'paciente', in: 'body', type: 'object', required: true, description: 'Obrigatórios: nome, cpf. Opcionais: data_nascimento, sexo, telefone, nome_social, rg, etnia, estado_civil, email, gestante (true/"sim"), peso_kg, altura_m, endereco { cep, logradouro, numero }, alergias [], medicacoes_continuas [], observacoes_gerais. Campos não enviados são registrados como null.' },
-          { name: 'exames', in: 'body', type: 'array', required: true, description: 'Lista de { codigo } usando o Código interno do Catálogo de Exames (ex.: "VDRL") — nunca o código TUSS/ANS' },
-          { name: 'medico_solicitante', in: 'body', type: 'object', required: false, description: 'nome, conselho, uf, numero_inscricao, especialidade, telefone, email' },
-          { name: 'convenio', in: 'body', type: 'object', required: false, description: 'nome, numero_carteira (Nº do cartão), validade (AAAA-MM-DD ou DD/MM/AAAA), numero_guia' },
-        ],
-        requestExample: `{
-  "protocolo_parceiro": "PED-2026-00871",
-  "paciente": {
-    "nome": "Maria Aparecida Souza",
-    "cpf": "123.456.789-09",
-    "data_nascimento": "1985-04-17",
-    "sexo": "F",
-    "telefone": "(84) 99999-1234",
-    "nome_social": null,
-    "rg": "1234567",
-    "etnia": null,
-    "estado_civil": "Casada",
-    "email": "maria@email.com",
-    "gestante": false,
-    "peso_kg": 68.5,
-    "altura_m": 1.62,
-    "endereco": {
-      "cep": "59000-000",
-      "logradouro": "Rua das Flores",
-      "numero": "120"
-    },
-    "alergias": ["Dipirona"],
-    "medicacoes_continuas": ["Losartana 50mg"],
-    "observacoes_gerais": "Paciente com jejum confirmado."
-  },
-  "exames": [
-    { "codigo": "VDRL" },
-    { "codigo": "FR" }
-  ],
-  "medico_solicitante": {
-    "nome": "Dr. Rafael Andrade",
-    "conselho": "CRM",
-    "uf": "RN",
-    "numero_inscricao": "12345",
-    "especialidade": "Clínica Geral",
-    "telefone": "(84) 3222-0000",
-    "email": "rafael@clinica.com"
-  },
-  "convenio": {
-    "nome": "Unimed",
-    "numero_carteira": "0123456789",
-    "validade": "2027-12-31",
-    "numero_guia": "987654"
-  }
-}
-
-// Todos os campos opcionais podem ser omitidos ou enviados como null.
-// O que não for enviado fica registrado como null e pode ser
-// completado pela equipe no momento da criação do atendimento.`,
-        responseExample: `// 202 recebido (aguardando autorização)
-{
-  "success": true,
-  "pedido_id": "b0f1...",
-  "protocolo_parceiro": "PED-2026-00871",
-  "status": "RECEBIDO",
-  "message": "Pedido recebido e aguardando autorização. O atendimento só é criado após liberação pela equipe do laboratório.",
-  "paciente": { "nome": "Maria Aparecida Souza", "cpf": "123.456.789-09", "cadastrado": false },
-  "exames": [
-    { "codigo": "VDRL", "nome": "Pesquisa de Sífilis (VDRL)", "status": "RECEBIDO" },
-    { "codigo": "FR", "nome": "Fator Reumatoide (FR)", "status": "RECEBIDO" }
-  ]
-}
-
-// 422 erro
-{
-  "success": false,
-  "error": "EXAM_CODE_NOT_FOUND",
-  "message": "Código(s) de exame não reconhecido(s) na lista \"exames\": posição 2 (código XYZ1), posição 3. ... Nenhum pedido foi criado.",
-  "protocolo_parceiro": "PED-2026-00871",
-  "posicoes": [2, 3],
-  "nao_encontrados": [{ "posicao": 2, "codigo": "XYZ1" }, { "posicao": 3, "codigo": null }]
-}
-// Posição conta a partir de 1. O código só é repetido quando tem apenas letras, números,
-// hífen, underline ou ponto (até 20 caracteres); senão vem null. Nenhum exame é criado (tudo ou nada).
-
-// 422 campo inválido (informa só o nome do campo, nunca o valor enviado)
-{
-  "success": false,
-  "error": "VALIDATION_ERROR",
-  "message": "Campo inválido: paciente.email (e-mail em formato inválido)",
-  "campo": "paciente.email",
-  "protocolo_parceiro": "PED-2026-00871"
-}
-
-// 413 PAYLOAD_TOO_LARGE — corpo acima de 256 KB
-// 422 TOO_MANY_EXAMS — mais de 50 exames no pedido
-// 422 INVALID_PROTOCOL — protocolo_parceiro com espaço, símbolo ou mais de 64 caracteres
-// 429 QUEUE_FULL — 500 pedidos do parceiro (ou 2.000 da empresa) já aguardando autorização:
-{
-  "success": false,
-  "error": "QUEUE_FULL",
-  "message": "A fila de pedidos aguardando autorização está cheia (limite de 500 por parceiro). Aguarde a equipe do laboratório autorizar os pedidos pendentes antes de enviar novos."
-}
-
-// demais erros: UNAUTHORIZED, PARTNER_NOT_AUTHORIZED, INVALID_JSON, INVALID_CPF, MISSING_FIELD, DUPLICATE_ORDER, RATE_LIMITED
-
-// 429 RATE_LIMITED (cabeçalho Retry-After: segundos de espera)
-{
-  "success": false,
-  "error": "RATE_LIMITED",
-  "message": "Limite de requisições excedido. Aguarde 42 segundos e tente novamente.",
-  "retry_after": 42
-}
-// limites: POST 120/min por parceiro e 600/min por empresa; GET 120/min por parceiro;
-// list-exams-for-integration com credencial de parceiro: 30/min por parceiro`,
-      },
-      {
-        id: 'fn-partner-orders-status',
-        method: 'GET',
-        path: '/partner-orders/{protocolo_parceiro}',
-        summary: 'Consultar status de um pedido enviado',
-        description:
-          'Retorna a situação atual de um pedido enviado via POST /partner-orders. Aceita SOMENTE o protocolo_parceiro que o próprio parceiro enviou na criação (o protocolo interno não é aceito na busca) e só encontra pedidos do parceiro dono do token. A resposta não traz dados do paciente. Enquanto o pedido não for autorizado pela equipe, o status é AGUARDANDO_AUTORIZACAO; depois passa a refletir o andamento do atendimento (aguardando, coletado, em análise, liberado).',
-        scope: 'partner',
-        auth: 'Authorization: Bearer <access_token> (OAuth2)',
-        params: [
-          { name: 'Authorization', in: 'header', type: 'string', required: true, description: 'Bearer <access_token> obtido em /oauth-token' },
-          { name: 'protocolo_parceiro', in: 'path', type: 'string', required: true, description: 'O protocolo_parceiro enviado pelo próprio parceiro na criação. Apenas letras, números, hífen, underline e ponto (até 64 caracteres)' },
-        ],
-        responseExample: `// 200 sucesso
-{
-  "success": true,
-  "protocolo_parceiro": "PED-2026-00871",
-  "status": "LIBERADO",
-  "protocolo": "192-00",
-  "recebido_em": "2026-11-10T13:42:05.000Z",
-  "atualizado_em": "2026-11-11T09:15:30.000Z",
-  "exames": [
-    { "codigo": "VDRL", "nome": "Pesquisa de Sífilis (VDRL)", "status": "LIBERADO" },
-    { "codigo": "FR", "nome": "Fator Reumatoide (FR)", "status": "LIBERADO" }
-  ]
-}
-// "protocolo" (interno) fica null enquanto o atendimento não for criado
-
-// 400 protocolo com caractere não permitido
-{
-  "success": false,
-  "error": "INVALID_REFERENCE",
-  "message": "Protocolo inválido: use apenas letras, números, hífen, underline ou ponto (até 64 caracteres)"
-}
-
-// 404 pedido inexistente ou de outro parceiro (mesma resposta)
-{
-  "success": false,
-  "error": "ORDER_NOT_FOUND",
-  "message": "Nenhum pedido encontrado com o protocolo informado"
-}
-
-// 429 RATE_LIMITED: mais de 120 consultas/min do parceiro (cabeçalho Retry-After)`,
-      },
-      {
-        id: 'fn-list-exams-partner',
-        method: 'GET',
-        path: '/list-exams-for-integration',
-        summary: 'Catálogo de exames para montagem de pedidos',
-        description:
-          'Lista os exames ativos da empresa com seus códigos. Mesmo endpoint já usado por equipamentos (grupo Interfaceamento), reaproveitável para parceiros sincronizarem o catálogo antes de montar cada pedido. Apenas exames do Tipo "Laboratório" são devolvidos.',
-        scope: 'company',
-        auth: 'Authorization: Bearer <access_token> (OAuth2)',
-        params: [
-          { name: 'Authorization', in: 'header', type: 'string', required: true, description: 'Bearer <access_token> obtido em /oauth-token' },
-          { name: 'page', in: 'query', type: 'number', required: false, description: 'Página (opcional, padrão 1)' },
-          { name: 'limit', in: 'query', type: 'number', required: false, description: 'Itens por página (opcional, padrão 2000)' },
-        ],
-        responseExample: `{
-  "exams": [
-    {
-      "code": "HB",
-      "name": "Hemoglobina",
-      "material": "Sangue total",
-      "sector": "Hematologia",
-      "is_active": true,
-      "parent_code": null,
-      "parameter_order": null
-    }
-  ]
-}`,
-      },
-    ],
+    description: 'Integração externa OAuth2. Guia, erros, limites e exemplos compartilham a mesma fonte do PDF.',
+    endpoints: partnerApiDocEndpoints(DEFAULT_PARTNER_DOCUMENTATION),
   },
   {
     tag: 'filas-e-paineis',
@@ -941,3 +728,11 @@ export const API_GROUPS: ApiGroup[] = [
     ],
   },
 ]
+
+/** Reconstrói somente o grupo de parceiros com a configuração atual do banco. */
+export function buildApiGroups(config: PartnerApiDocumentationConfig): ApiGroup[] {
+  const content = buildPartnerApiDocumentation(config)
+  return API_GROUPS.map(group => group.tag === 'parceiros'
+    ? { ...group, endpoints: partnerApiDocEndpoints(content) }
+    : group)
+}

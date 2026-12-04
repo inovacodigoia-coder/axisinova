@@ -7,15 +7,21 @@ import {
   saveDevAccessConfig,
   type DevAccessCredential,
 } from '@/utils/devAccessConfig'
+import { DEFAULT_PARTNER_API_CONFIG, fetchPartnerApiDocumentationConfig, savePartnerApiDocumentationConfig } from '@/lib/partnerApiConfig'
 
 export default function SystemSettingsPage() {
   const [activeTab, setActiveTab] = useState('general')
   const [devConfig, setDevConfig] = useState(() => loadDevAccessConfig())
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
   const [savingDev, setSavingDev] = useState(false)
+  const [partnerConfig, setPartnerConfig] = useState(DEFAULT_PARTNER_API_CONFIG)
+  const [savingPartner, setSavingPartner] = useState(false)
 
   useEffect(() => {
-    fetchDevAccessConfig().then(setDevConfig)
+    void fetchDevAccessConfig().then(setDevConfig)
+    void fetchPartnerApiDocumentationConfig().then(setPartnerConfig).catch(() => {
+      toast.error('Não foi possível carregar a configuração da API de parceiros.')
+    })
   }, [])
 
 
@@ -25,6 +31,7 @@ export default function SystemSettingsPage() {
     { id: 'emails', label: 'E-mails Transacionais' },
     { id: 'maintenance', label: 'Manutenção' },
     { id: 'dev-access', label: 'Acessos de Teste' },
+    { id: 'partner-api', label: 'API de Parceiros' },
   ]
 
   const updateCredential = (id: string, patch: Partial<DevAccessCredential>) => {
@@ -46,6 +53,22 @@ export default function SystemSettingsPage() {
         { id: `cred_${Date.now()}`, label: 'Novo acesso', email: '', password: '' },
       ],
     }))
+  }
+
+  const savePartner = async () => {
+    if (!/^https:\/\/\S+$/.test(partnerConfig.baseUrl.trim())) {
+      toast.error('Informe uma URL pública HTTPS válida.')
+      return
+    }
+    setSavingPartner(true)
+    try {
+      await savePartnerApiDocumentationConfig({ ...partnerConfig, baseUrl: partnerConfig.baseUrl.trim().replace(/\/+$/, '') })
+      toast.success('Configuração da API de parceiros salva')
+    } catch {
+      toast.error('Não foi possível salvar. Verifique se você é super admin.')
+    } finally {
+      setSavingPartner(false)
+    }
   }
 
   const saveDev = async () => {
@@ -143,6 +166,58 @@ export default function SystemSettingsPage() {
             </div>
             <button className="inline-flex items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-sm font-semibold text-white hover:bg-destructive/90 active:scale-[0.97] transition-all">
               Forçar logout de todos
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'partner-api' && (
+          <div className="max-w-2xl space-y-5">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Documentação da API de parceiros</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                A URL abaixo altera somente o PDF, o /docs e os exemplos exibidos. Ela não muda o endereço real das funções do backend.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="partner-api-base" className="text-sm font-medium">URL pública base da API</label>
+              <input
+                id="partner-api-base"
+                type="url"
+                value={partnerConfig.baseUrl}
+                onChange={e => setPartnerConfig(prev => ({ ...prev, baseUrl: e.target.value }))}
+                className="mt-1 flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <label className="flex items-start justify-between gap-4 rounded-lg border p-4">
+              <span>
+                <span className="block text-sm font-medium">Exigir protocolo_parceiro</span>
+                <span className="text-xs text-muted-foreground">Novos envios sem protocolo respondem 422 quando ligado.</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={partnerConfig.exigirProtocolo}
+                onChange={e => setPartnerConfig(prev => ({ ...prev, exigirProtocolo: e.target.checked }))}
+                className="h-5 w-10 rounded-full accent-[hsl(var(--primary))]"
+              />
+            </label>
+            <label className="flex items-start justify-between gap-4 rounded-lg border p-4">
+              <span>
+                <span className="block text-sm font-medium">Exigir paciente.data_nascimento</span>
+                <span className="text-xs text-muted-foreground">Novos envios sem nascimento respondem 422 quando ligado.</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={partnerConfig.exigirNascimento}
+                onChange={e => setPartnerConfig(prev => ({ ...prev, exigirNascimento: e.target.checked }))}
+                className="h-5 w-10 rounded-full accent-[hsl(var(--primary))]"
+              />
+            </label>
+            <button
+              disabled={savingPartner}
+              onClick={savePartner}
+              className="gradient-bg inline-flex items-center gap-2 rounded-lg px-6 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60"
+            >
+              <Save className="h-4 w-4" /> {savingPartner ? 'Salvando...' : 'Salvar configuração da API'}
             </button>
           </div>
         )}

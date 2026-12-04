@@ -362,10 +362,14 @@ export default function PartnerDetailPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setGuidePreviewOpen(false)}>Cancelar</Button>
             <Button
-              onClick={() => {
-                generatePartnerIntegrationGuide(partner, guideCatalog)
-                setGuidePreviewOpen(false)
-                toast.success('Guia de integração gerado')
+              onClick={async () => {
+                try {
+                  await generatePartnerIntegrationGuide(partner, guideCatalog)
+                  setGuidePreviewOpen(false)
+                  toast.success('Guia de integração gerado')
+                } catch {
+                  toast.error('Não foi possível ler a configuração atual da API. Tente novamente.')
+                }
               }}
             >
               Confirmar e Gerar PDF

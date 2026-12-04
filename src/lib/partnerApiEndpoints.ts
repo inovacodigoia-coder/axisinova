@@ -1,10 +1,19 @@
-/**
- * URLs públicas da API de Parceiros.
- * O domínio do site (custom domain) serve apenas o app web — ele NÃO roteia
- * as Edge Functions. Por isso as chamadas de integração usam o host de API.
- */
+import { partnerFunctionsBase } from '@/lib/partnerApiDocumentation'
+
+/** URLs públicas montadas a partir da configuração; o domínio do site não roteia as funções. */
 const API_HOST = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/+$/, '') ?? ''
 
+export function partnerApiEndpoints(baseUrl = API_HOST) {
+  const functionsBase = partnerFunctionsBase(baseUrl)
+  return {
+    root: baseUrl.replace(/\/+$/, ''),
+    functionsBase,
+    tokenUrl: `${functionsBase}/oauth-token`,
+    ordersUrl: `${functionsBase}/partner-orders`,
+    examsUrl: `${functionsBase}/list-exams-for-integration`,
+  }
+}
+
 export const PARTNER_API_ROOT = API_HOST
-export const PARTNER_TOKEN_URL = `${API_HOST}/functions/v1/oauth-token`
-export const PARTNER_ORDERS_URL = `${API_HOST}/functions/v1/partner-orders`
+export const PARTNER_TOKEN_URL = partnerApiEndpoints().tokenUrl
+export const PARTNER_ORDERS_URL = partnerApiEndpoints().ordersUrl

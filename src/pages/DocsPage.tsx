@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, Copy, Check, Search, Building2, Globe, ArrowLeft, Handshake, FlaskConical } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { API_BASES, API_GROUPS, API_INFO, type ApiEndpoint, type HttpMethod, type Scope } from '@/data/apiDocs'
+import { API_BASES, API_INFO, buildApiGroups, type ApiEndpoint, type HttpMethod, type Scope } from '@/data/apiDocs'
+import { DEFAULT_PARTNER_API_CONFIG, fetchPartnerApiDocumentationConfig } from '@/lib/partnerApiConfig'
+import { buildPartnerApiDocumentation } from '@/lib/partnerApiDocumentation'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -54,11 +56,11 @@ function CopyButton({ value }: { value: string }) {
 
 function EndpointRow({ ep }: { ep: ApiEndpoint }) {
   const [open, setOpen] = useState(false)
-  const base = ep.path.startsWith('/rpc/') || ep.path.startsWith('/auth') || ep.path.startsWith('/storage')
+  const base = ep.baseUrl ?? (ep.path.startsWith('/rpc/') || ep.path.startsWith('/auth') || ep.path.startsWith('/storage')
     ? API_BASES.rest.replace('/rest/v1', '')
     : ep.path.startsWith('/') && ep.id.startsWith('fn-')
       ? API_BASES.functions
-      : API_BASES.rest
+      : API_BASES.rest)
   const fullUrl = `${base}${ep.path}`
 
   return (
@@ -149,10 +151,20 @@ export default function DocsPage() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState<'all' | Scope>('all')
+  const [partnerConfig, setPartnerConfig] = useState(DEFAULT_PARTNER_API_CONFIG)
+  useEffect(() => {
+    let active = true
+    void fetchPartnerApiDocumentationConfig().then(config => {
+      if (active) setPartnerConfig(config)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
+  const apiGroups = useMemo(() => buildApiGroups(partnerConfig), [partnerConfig])
+  const partnerContent = useMemo(() => buildPartnerApiDocumentation(partnerConfig), [partnerConfig])
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return API_GROUPS.map((g) => ({
+    return apiGroups.map((g) => ({
       ...g,
       endpoints: g.endpoints.filter(
         (e) =>
@@ -160,9 +172,9 @@ export default function DocsPage() {
           (!q || e.path.toLowerCase().includes(q) || e.summary.toLowerCase().includes(q) || g.tag.includes(q)),
       ),
     })).filter((g) => g.endpoints.length > 0)
-  }, [query, scope])
+  }, [apiGroups, query, scope])
 
-  const total = API_GROUPS.reduce((n, g) => n + g.endpoints.length, 0)
+  const total = apiGroups.reduce((n, g) => n + g.endpoints.length, 0)
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -227,6 +239,52 @@ export default function DocsPage() {
                 ))}
               </div>
             </section>
+
+            {group.tag === 'parceiros' && scope !== 'company' && !query.trim() && (
+              <section className="space-y-5 rounded-xl border bg-background p-4 sm:p-5">
+                <div>
+                  <h2 className="text-lg font-semibold">Guia de Integração de Parceiros</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Versão {partnerContent.versao} · conteúdo atualizado em {partnerContent.atualizadoEm} · mesma fonte do PDF.
+                  </p>
+                  <p className="mt-2 break-all rounded-md bg-muted px-3 py-2 font-mono text-xs">
+                    URL base configurada: {partnerContent.baseUrl}
+                  </p>
+                </div>
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold">Erros e o que fazer</h3>
+                  <div className="overflow-x-auto rounded-md border">
+                    <table className="w-full min-w-[760px] text-xs">
+                      <thead className="bg-muted/50 text-left text-muted-foreground">
+                        <tr><th className="p-2">HTTP</th><th className="p-2">Código</th><th className="p-2">Significado</th><th className="p-2">O que fazer</th></tr>
+                      </thead>
+                      <tbody>
+                        {partnerContent.errors.map(error => (
+                          <tr key={error.codigo} className="border-t align-top">
+                            <td className="p-2 whitespace-nowrap">{error.http}</td>
+                            <td className="p-2 font-mono font-semibold">{error.codigo}</td>
+                            <td className="p-2 text-muted-foreground">{error.significado}</td>
+                            <td className="p-2 text-muted-foreground">{error.acao}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold">Limites reais deste ambiente</h3>
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                    {partnerContent.limitesTexto.map(item => <li key={item}>{item}</li>)}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold">Boas práticas e suporte</h3>
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                    {partnerContent.boasPraticas.map(item => <li key={item}>{item}</li>)}
+                  </ul>
+                </div>
+              </section>
+            )}
 
             {group.tag === 'laboratorio' && scope === 'all' && !query.trim() && (
               <section className="rounded-xl border border-[#7B2FF7]/30 bg-gradient-to-br from-[#7B2FF7]/5 via-background to-[#00D4FF]/5 p-4 sm:p-5">

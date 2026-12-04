@@ -90,14 +90,18 @@ export function CompanyPartnersPanel({ companyId }: { companyId: string }) {
     })()
   }, [companyId])
 
-  const generateGuide = (row: PartnerRow) => {
+  const generateGuide = async (row: PartnerRow) => {
     const partner = toApiPartner(row, companyId)
     if (!canGeneratePartnerGuide(partner)) {
       toast.error('Este parceiro ainda não possui credenciais ativas para gerar o guia.')
       return
     }
-    generatePartnerIntegrationGuide(partner, catalog)
-    toast.success('Guia de integração gerado.')
+    try {
+      await generatePartnerIntegrationGuide(partner, catalog)
+      toast.success('Guia de integração gerado.')
+    } catch {
+      toast.error('Não foi possível ler a configuração atual da API. Tente novamente.')
+    }
   }
 
   const [restoring, setRestoring] = useState<string | null>(null)

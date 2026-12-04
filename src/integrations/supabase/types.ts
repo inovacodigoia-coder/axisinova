@@ -15623,6 +15623,18 @@ export type Database = {
         Returns: string
       }
       parceiro_restaurar: { Args: { _partner_id: string }; Returns: undefined }
+      partner_api_configuracao_salvar: {
+        Args: {
+          _base_url: string
+          _exigir_nascimento: boolean
+          _exigir_protocolo: boolean
+        }
+        Returns: undefined
+      }
+      partner_api_documentacao_config: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       perm_modulo: { Args: { _acao: string; _mod: string }; Returns: boolean }
       pharmacy_dispense: {
         Args: { _dispensation_id: string }

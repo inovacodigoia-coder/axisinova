@@ -5,14 +5,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { authenticateIntegration } from '../_shared/integrationAuth.ts'
-import { consultarPedidoParceiro } from '../_shared/parceiroAcesso.ts'
+import { consultarPedidoParceiro, statusLabel } from '../_shared/parceiroAcesso.ts'
 import {
   codigoDeErro, consumirLimites, emSegundoPlano, gravarLog, linhaDeLog, mensagemFilaCheia, mensagemLimite, novoContexto,
   regrasPartnerOrders, verificarPostParceiro, type CtxApi,
 } from '../_shared/apiProtecao.ts'
 import {
-  FALHA_CORPO_GRANDE, FALHA_PROTOCOLO, codigoDoExame, falhaExameNaoEncontrado, lerCorpoLimitado, lerProtocolo, limparCorpo, numeroDecimal,
-  validarCampos, type Falha,
+  FALHA_CORPO_GRANDE, FALHA_PROTOCOLO, codigoDoExame, falhaExameNaoEncontrado, falhaExamesRepetidos,
+  lerCorpoLimitado, lerProtocolo, limparCorpo, numeroDecimal, validarCampos, type Falha,
 } from '../_shared/pedidoParceiroValidacao.ts'
 
 const json = (body: unknown, status = 200) =>
@@ -190,13 +190,20 @@ async function atender(req: Request, supabase: any, ctx: CtxApi): Promise<Respon
   }
 
   // ---- 2. Roteamento ----
-  if (req.method === 'POST') return await createOrder(req, supabase, companyId, partner, clientId)
+  if (req.method === 'POST') return await createOrder(req, supabase, companyId, partner, clientId, limite.configuracao)
   if (req.method === 'GET') return await getOrderStatus(req, supabase, companyId, String(partner.id))
   return err('METHOD_NOT_ALLOWED', 'Use POST (criar) ou GET (consultar status)', 405)
 }
 
 // ---------- POST: criar pedido ----------
-async function createOrder(req: Request, supabase: any, companyId: string, partner: any, clientId: string) {
+async function createOrder(
+  req: Request,
+  supabase: any,
+  companyId: string,
+  partner: any,
+  clientId: string,
+  configuracao = { exigirProtocolo: true, exigirNascimento: true },
+) {
   const falha = (f: Falha, extra: Record<string, unknown> = {}) =>
     err(f.error, f.message, f.status, { ...(f.campo ? { campo: f.campo } : {}), ...extra })
 
@@ -217,6 +224,9 @@ async function createOrder(req: Request, supabase: any, companyId: string, partn
   if (!protocolo.ok) return falha(FALHA_PROTOCOLO)
   // já validado pela regra do GET: pode voltar nas respostas como identificador do pedido
   const protocoloParceiro = protocolo.valor
+  if (configuracao.exigirProtocolo && !protocoloParceiro) {
+    return falha({ status: 422, error: 'MISSING_FIELD', campo: 'protocolo_parceiro', message: 'Campo obrigatório ausente: protocolo_parceiro' })
+  }
   const paciente = body?.paciente ?? body?.patient ?? {}
   const exames = Array.isArray(body?.exames) ? body.exames : (Array.isArray(body?.exams) ? body.exams : [])
   const medico = body?.medico_solicitante ?? body?.requesting_doctor ?? null
@@ -234,6 +244,16 @@ async function createOrder(req: Request, supabase: any, companyId: string, partn
     return err('INVALID_CPF', 'CPF inválido', 422, { protocolo_parceiro: protocoloParceiro })
   }
 
+  const nascimento = paciente?.data_nascimento ?? paciente?.birthDate
+  if (configuracao.exigirNascimento && (nascimento === undefined || nascimento === null || String(nascimento).trim() === '')) {
+    return falha({
+      status: 422,
+      error: 'MISSING_FIELD',
+      campo: 'paciente.data_nascimento',
+      message: 'Campo obrigatório ausente: paciente.data_nascimento',
+    }, { protocolo_parceiro: protocoloParceiro })
+  }
+
   if (!exames.length) {
     return err('MISSING_FIELD', 'Informe ao menos um exame em "exames" (array de { codigo })', 400, { protocolo_parceiro: protocoloParceiro })
   }
@@ -241,6 +261,15 @@ async function createOrder(req: Request, supabase: any, companyId: string, partn
   // ---- Etapa 2B: quantidade de exames, tamanho e formato dos campos (erro só com o nome do campo) ----
   const invalido = validarCampos(body)
   if (invalido) return falha(invalido, { protocolo_parceiro: protocoloParceiro })
+
+  const repetidos = falhaExamesRepetidos(exames)
+  if (repetidos) {
+    return err(repetidos.error, repetidos.message, repetidos.status, {
+      protocolo_parceiro: protocoloParceiro,
+      posicoes: repetidos.posicoes,
+      duplicados: repetidos.duplicados,
+    })
+  }
 
   // ---- idempotência: protocolo_parceiro único por parceiro ----
   if (protocoloParceiro) {
@@ -253,15 +282,19 @@ async function createOrder(req: Request, supabase: any, companyId: string, partn
       .maybeSingle()
     if (dup) {
       let protocolo: string | null = null
+      let situacao = dup.status === 'error' ? 'ERRO' : 'AGUARDANDO_AUTORIZACAO'
       if (dup.attendance_order_id) {
         const { data: o } = await supabase
           .from('attendance_orders')
-          .select('order_number, protocol')
+          .select('order_number, protocol, status')
           .eq('id', dup.attendance_order_id)
           .maybeSingle()
         protocolo = o?.order_number ?? o?.protocol ?? null
+        if (o?.status) situacao = statusLabel(o.status)
       }
       return err('DUPLICATE_ORDER', 'Já existe um pedido com este protocolo_parceiro', 409, {
+        pedido_id: dup.id,
+        situacao,
         protocolo_parceiro: protocoloParceiro,
         protocolo,
       })

@@ -287,6 +287,31 @@ export function validarCampos(body: unknown, agora = new Date()): Falha | null {
   return null
 }
 
+/** Normalização idêntica à busca no catálogo: dois códigos equivalentes não podem se repetir. */
+const normCodigoExame = (v: unknown) =>
+  String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
+
+/** Recusa repetições antes de consultar o catálogo; posições começam em 1 e nada é gravado. */
+export function falhaExamesRepetidos(exames: unknown[]) {
+  const posicoes = new Map<string, number[]>()
+  exames.forEach((item, i) => {
+    const codigo = normCodigoExame(codigoDoExame(item))
+    if (!codigo) return
+    posicoes.set(codigo, [...(posicoes.get(codigo) ?? []), i + 1])
+  })
+  const duplicados = [...posicoes.entries()]
+    .filter(([, p]) => p.length > 1)
+    .map(([codigo, p]) => ({ codigo: codigoSeguroParaEco(codigo), posicoes: p }))
+  if (!duplicados.length) return null
+  return {
+    status: 422 as const,
+    error: 'DUPLICATE_EXAM_CODE',
+    message: `Código(s) de exame repetido(s) no mesmo pedido: ${duplicados.map(d => `posições ${d.posicoes.join(' e ')}`).join('; ')}. Nenhum pedido foi criado.`,
+    posicoes: duplicados.flatMap(d => d.posicoes),
+    duplicados,
+  }
+}
+
 /** Código seguro para repetir na resposta: só letras, números, hífen, underline ou ponto, até 20 caracteres. */
 const CODIGO_SEGURO = /^[A-Za-z0-9._-]{1,20}$/
 export function codigoSeguroParaEco(c: unknown): string | null {

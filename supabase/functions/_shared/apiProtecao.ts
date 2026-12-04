@@ -158,6 +158,8 @@ export interface LimitePost extends Limite {
   /** Só no QUEUE_FULL: qual teto encheu e o valor dele. */
   escopo?: 'parceiro' | 'empresa'
   limite?: number
+  /** Regras ligadas/desligadas sem deploy; ausência preserva o padrão obrigatório. */
+  configuracao?: { exigirProtocolo: boolean; exigirNascimento: boolean }
 }
 
 /**
@@ -168,9 +170,22 @@ export async function verificarPostParceiro(db: DbRpc, partnerId: string, compan
   try {
     const data = await chamar(db, 'api_partner_post_pre', { _partner_id: partnerId, _company_id: companyId })
     const lim = lerLimite(data)
-    if (lim.errorCode !== 'QUEUE_FULL') return lim
-    const d = (data ?? {}) as { escopo?: unknown; limite?: unknown }
-    return { ...lim, escopo: d.escopo === 'empresa' ? 'empresa' : 'parceiro', limite: Number(d.limite) || undefined }
+    const d = (data ?? {}) as {
+      escopo?: unknown
+      limite?: unknown
+      configuracao?: { exigir_protocolo?: unknown; exigir_nascimento?: unknown }
+    }
+    const configuracao = {
+      exigirProtocolo: d.configuracao?.exigir_protocolo !== false,
+      exigirNascimento: d.configuracao?.exigir_nascimento !== false,
+    }
+    if (lim.errorCode !== 'QUEUE_FULL') return { ...lim, configuracao }
+    return {
+      ...lim,
+      configuracao,
+      escopo: d.escopo === 'empresa' ? 'empresa' : 'parceiro',
+      limite: Number(d.limite) || undefined,
+    }
   } catch (e) {
     console.error('[api-protecao] limite do POST indisponível, requisição liberada:', e instanceof Error ? e.message : e)
     return LIBERADO

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Copy, Check, ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import type { GeneratedCredential } from '@/stores/apiPartnersStore'
-import { PARTNER_TOKEN_URL, PARTNER_ORDERS_URL } from '@/lib/partnerApiEndpoints'
+import { partnerApiEndpoints } from '@/lib/partnerApiEndpoints'
+import { fetchPartnerApiDocumentationConfig } from '@/lib/partnerApiConfig'
 
 function Field({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)
@@ -27,6 +28,14 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 export function CredentialRevealCard({ credential }: { credential: GeneratedCredential }) {
+  const [urls, setUrls] = useState(() => partnerApiEndpoints())
+  useEffect(() => {
+    let active = true
+    void fetchPartnerApiDocumentationConfig().then(config => {
+      if (active) setUrls(partnerApiEndpoints(config.baseUrl))
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
   return (
     <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
       <div className="flex items-start gap-2 text-sm">
@@ -35,11 +44,11 @@ export function CredentialRevealCard({ credential }: { credential: GeneratedCred
           Guarde estas credenciais agora — elas <strong className="text-foreground">não serão exibidas novamente</strong>.
         </p>
       </div>
-      <Field label="Token URL — usar requisição POST" value={PARTNER_TOKEN_URL} />
+      <Field label="Token URL — usar requisição POST" value={urls.tokenUrl} />
       <p className="text-xs text-muted-foreground">
         Não abra esta URL no navegador. Configure o fluxo como <strong className="text-foreground">Client Credentials</strong> e envie <code>grant_type=client_credentials</code> no corpo da requisição.
       </p>
-      <Field label="URL de Envio de Pedidos" value={PARTNER_ORDERS_URL} />
+      <Field label="URL de Envio de Pedidos" value={urls.ordersUrl} />
       <Field label="Client ID" value={credential.clientId} />
       <Field label="Client Secret" value={credential.clientSecret} />
     </div>

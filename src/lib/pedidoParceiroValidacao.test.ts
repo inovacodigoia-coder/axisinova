@@ -210,7 +210,19 @@ describe('teto da fila no servidor da API', () => {
   })
 })
 
-import { codigoSeguroParaEco, falhaExameNaoEncontrado } from '../../supabase/functions/_shared/pedidoParceiroValidacao'
+import { codigoSeguroParaEco, falhaExameNaoEncontrado, falhaExamesRepetidos } from '../../supabase/functions/_shared/pedidoParceiroValidacao'
+describe('DUPLICATE_EXAM_CODE', () => {
+  it('recusa código repetido com todas as posições a partir de 1', () => {
+    const f = falhaExamesRepetidos([{ codigo: 'VDRL' }, { codigo: 'FR' }, { codigo: 'vdrl' }])
+    expect(f).toMatchObject({ status: 422, error: 'DUPLICATE_EXAM_CODE', posicoes: [1, 3] })
+    expect(f?.duplicados).toEqual([{ codigo: 'VDRL', posicoes: [1, 3] }])
+  })
+  it('normaliza como o catálogo e aceita códigos diferentes', () => {
+    expect(falhaExamesRepetidos([{ codigo: 'A-1' }, { codigo: 'a1' }])?.posicoes).toEqual([1, 2])
+    expect(falhaExamesRepetidos([{ codigo: 'VDRL' }, { codigo: 'FR' }])).toBeNull()
+  })
+})
+
 describe('EXAM_CODE_NOT_FOUND', () => {
   it('repete só código seguro de até 20 caracteres', () => {
     expect(codigoSeguroParaEco('HB_A1c-2.0')).toBe('HB_A1c-2.0')

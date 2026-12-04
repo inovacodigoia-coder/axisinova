@@ -1,5 +1,14 @@
 # Tarefas
 
+## API de Parceiros — Etapa 5
+
+- [ ] Levantar contagens de protocolo, nascimento e exames repetidos, sem alterar pedidos
+- [ ] Exigir protocolo e nascimento conforme as chaves; detalhar reenvios e recusar exames repetidos
+- [ ] Centralizar URL base, códigos, limites e exemplos do guia PDF e da documentação
+- [ ] Criar configuração de URL base editável somente pelo Super Admin
+- [ ] Cobrir regras e consistência documental com testes automatizados
+- [ ] Validar com parceiro fictício arquivado ao final e registrar plano de reversão
+
 ## Portais Externos — busca de pacientes
 
 - [x] Diagnosticar pacientes ausentes e corrigir busca por nome sem acentos, independentemente da data
