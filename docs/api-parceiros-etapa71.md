@@ -60,4 +60,4 @@ Nenhuma sessão de usuário foi criada nesta tarefa; nenhum login de produção,
 5. Preservar tabelas, catálogo, auditoria, CPFs, pedidos, dados antigos e empresas de origem. Não há exclusão/reversão automática.
 
 ## Publicação
-Autorizada para agora em **05/12/2026 às 21:11 UTC (18:11 BRT)**. Estrutura da cópia exclusiva já aplicada; aguarda confirmação da publicação da API e do site nesta execução.
+Autorizada para agora em **05/12/2026 às 21:11 UTC (18:11 BRT)**. Estrutura da cópia exclusiva aplicada e função de pedidos publicada com sucesso. Publicação do site **solicitada às 21:16 UTC (18:16 BRT)**; a plataforma a enfileirou, portanto seu término ainda não está confirmado. Compilação mais recente conferida às 21:16:34 UTC: sem erros. Os novos guias estarão disponíveis no site após a publicação terminar; já estão na prévia.

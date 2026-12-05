@@ -2,10 +2,11 @@
 
 ## API de Parceiros — Etapa 7.1
 
-- [ ] Ajustar guias: nome da empresa, erros públicos e limites de uso sem parâmetros internos.
-- [ ] Recusar nomes fora de Paciente Fictício e descartar contatos/dados clínicos na homologação, com testes.
-- [ ] Conferir isolamento, catálogo LabSaúde, situação aplicada e informações da Etapa 6A.
-- [ ] Registrar reversão e publicar agora após os testes: autorização recebida em 05/12/2026 às 21:11 UTC (18:11 BRT).
+- [x] Ajustar guias: nome da empresa, erros públicos e limites de uso sem parâmetros internos.
+- [x] Recusar nomes fora de Paciente Fictício e descartar contatos/dados clínicos na homologação; 54 testes passaram.
+- [x] Conferir isolamento, catálogo LabSaúde, situação aplicada e informações da Etapa 6A em docs/api-parceiros-etapa71.md.
+- [x] Registrar reversão e atualizar API; publicação do site solicitada às 21:16 UTC (18:16 BRT), com autorização às 21:11 UTC.
+- [ ] Confirmar término da publicação do site: plataforma enfileirou a publicação, sem confirmação final nesta execução.
 
 ## Homologação no menu Parceiros — ajustes solicitados
 
@@ -21,7 +22,7 @@
 - [x] Origem do catálogo autorizada: LabSaúde, copiar somente códigos e nomes.
 - [x] Escopo confirmado: somente preparar e testar agora, sem ativar ou publicar.
 - [x] Implantar estrutura e painel; homologação ativa na empresa teste. Novo modelo por empresa implantado em 05/12/2026.
-- [ ] Publicação da tela no site ao vivo: depende da publicação pelo responsável.
+- [ ] Publicação da tela no site ao vivo: solicitada em 05/12/2026 às 21:16 UTC; confirmação final depende da plataforma.
 - [x] Preparar isolamento sandbox, credenciais, CPFs permitidos, cópia idempotente, painel e guia, sem aplicar schema nem ligar controles.
 - [x] Preparar guarda de criação clínica no servidor e levantar efeitos indiretos de apoio, BI, triagem e relatórios.
 - [x] 53 testes passaram; prévia fictícia do PDF gerada e conferida; reversão em docs/api-parceiros-etapa7.md.
