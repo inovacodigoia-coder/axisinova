@@ -179,7 +179,7 @@ export async function generatePartnerIntegrationGuide(
   p('A consulta usa somente o protocolo_parceiro original e nunca devolve dados do paciente. O protocolo interno não é aceito na busca.')
   code(`GET ${content.ordersUrl}/${content.protocolo}\nAuthorization: Bearer {token}`)
   h2('Aguardando autorização')
-  p('Não reenvie o pedido. Aguarde a equipe autorizar; o protocolo interno permanece null.')
+  p(config.sandbox ? 'O pedido fictício fica na fila exclusiva de homologação. Não há autorização clínica nem criação de atendimento; o protocolo interno permanece null.' : 'Não reenvie o pedido. Aguarde a equipe autorizar; o protocolo interno permanece null.')
   code(exemplo(content.statusPendingExample))
   h2('Depois da liberação')
   if (config.sandbox) p('A homologação não libera atendimento real. O protocolo interno permanece vazio.')
@@ -219,6 +219,6 @@ export async function generatePartnerIntegrationGuide(
     table(['Paciente fictício', 'CPF de teste'], config.sandbox.cpfs.map((cpf, i) => [String(i + 1).padStart(2, '0'), cpf]), [35, 65])
   }
   footer()
-  if (options.salvar !== false) doc.save(`Guia-Integracao-API-${slug(partner.name)}.pdf`)
+  if (options.salvar !== false) doc.save(`Guia-${config.sandbox ? 'Homologacao' : 'Integracao'}-API-${slug(partner.name)}.pdf`)
   return doc
 }

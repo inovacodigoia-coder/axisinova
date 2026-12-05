@@ -113,12 +113,16 @@ Deno.serve(async (req) => {
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     if (rawPartnerId && !UUID_RE.test(rawPartnerId)) return json({ error: 'Parceiro inválido' }, 400)
     const uso = rawPartnerId || String((body as any).uso ?? '') === 'parceiro' ? 'parceiro' : 'instrumento'
+    const requestedSandbox = (body as any).sandbox === true
+    if ((body as any).sandbox !== undefined && typeof (body as any).sandbox !== 'boolean') return json({ error: 'Ambiente inválido' }, 400)
+    if (requestedSandbox && !rawPartnerId) return json({ error: 'Selecione um parceiro para a homologação' }, 400)
 
     let sandbox = false
     if (uso === 'parceiro') {
-      const { data: company, error: companyError } = await admin.from('companies').select('is_sandbox').eq('id', profile.company_id).single()
+      const { data: company, error: companyError } = await admin.from('companies').select('is_sandbox,partner_sandbox_enabled').eq('id', profile.company_id).single()
       if (companyError || !company) return json({ error: 'Não foi possível conferir o ambiente da empresa' }, 500)
-      sandbox = company.is_sandbox === true
+      sandbox = requestedSandbox || company.is_sandbox === true
+      if (sandbox && !company.partner_sandbox_enabled) return json({ error: 'Homologação não ativada para esta empresa' }, 403)
     }
     const prefixes = sandboxCredentialPrefixes(sandbox, uso === 'parceiro')
     const clientId = `${prefixes.client}${base64url(crypto.getRandomValues(new Uint8Array(12)))}`
@@ -126,7 +130,11 @@ Deno.serve(async (req) => {
     const secretHash = await sha256Hex(clientSecret)
 
     let insertedId: string
-    if (rawPartnerId) {
+    if (rawPartnerId && sandbox) {
+      const { data: newId, error } = await admin.rpc('partner_homologacao_credencial', { _partner_id: rawPartnerId, _company_id: profile.company_id, _client_id: clientId, _secret_hash: secretHash, _created_by: user.id })
+      if (error) return json({ error: 'Não foi possível gerar a credencial de homologação' }, 400)
+      insertedId = String(newId)
+    } else if (rawPartnerId) {
       // Regenerar: inativa a anterior e cria a nova numa única transação no banco.
       const method = 'oauth2'
       const { data: newId, error } = await admin.rpc('parceiro_credencial_regenerar', {
@@ -158,6 +166,7 @@ Deno.serve(async (req) => {
           created_by: user.id,
           is_active: true,
           uso,
+          is_sandbox: sandbox,
         })
         .select('id')
         .single()

@@ -385,6 +385,7 @@ function PortalContent() {
               <Route path="portais" element={<ExternalPortalsPage />} />
               <Route path="portais/parceiros" element={<PartnersHubPage />} />
               <Route path="portais/parceiros/pedidos" element={<PartnersHubPage />} />
+              <Route path="portais/parceiros/homologacao" element={<PartnersHubPage />} />
               <Route path="portais/parceiros/:id" element={<PartnerDetailPage />} />
               <Route path="portal/parceiro" element={<PartnerPortalPage />} />
               <Route path="portal/paciente" element={<PatientPortalPage />} />

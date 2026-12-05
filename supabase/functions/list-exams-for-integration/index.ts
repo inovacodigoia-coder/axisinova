@@ -30,6 +30,16 @@ Deno.serve(async (req) => {
     if (ctx.partnerId) emSegundoPlano(gravarLog(supabase, linhaDeLog(ctx, res.status, auth.code)))
     return res
   }
+  if (auth.isSandbox && auth.partnerId) {
+    const limite = await consumirLimites(supabase, [{ regra: 'list_exams_parceiro', chave: `hml:${auth.partnerId}` }])
+    if (!limite.permitido) return json({ error: 'RATE_LIMITED', message: mensagemLimite(limite.retryAfter) }, 429)
+    const url = new URL(req.url)
+    const page = Math.max(1, Number(url.searchParams.get('page')) || 1)
+    const { data, error } = await supabase.from('partner_sandbox_catalogo').select('codigo,nome').eq('company_id', auth.companyId).order('codigo').range((page - 1) * 1000, page * 1000 - 1)
+    const res = error ? json({ error: 'INTERNAL_ERROR' }, 500) : json({ ambiente: 'homologacao', exams: (data || []).map(e => ({ code: e.codigo, name: e.nome, parent_code: null, is_active: true })) })
+    emSegundoPlano(gravarLog(supabase, linhaDeLog(ctx, res.status, await codigoDeErro(res))))
+    return res
+  }
 
   // Credencial de equipamento (ou API Key): sem log, sem limite, sem consulta extra.
   if (!protegerListaExames(auth)) return await listar(req, supabase, auth.companyId)

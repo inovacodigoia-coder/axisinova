@@ -20,6 +20,7 @@ import { canGeneratePartnerGuide } from '@/lib/partnerIntegrationGuide'
 import { generatePartnerGuideForEnvironment } from '@/lib/partnerSandboxConfig'
 import { buildPartnerExamCatalog, PARTNER_CODE_WARNING } from '@/lib/partnerExamCatalog'
 import { useRegisters } from '@/context/RegistersContext'
+import { useAuth } from '@/context/AuthContext'
 import { usePartnerApiEntitlement } from '@/stores/partnerApiEntitlementStore'
 import { usePermissions } from '@/hooks/usePermissions'
 import { toast } from 'sonner'
@@ -37,7 +38,8 @@ export default function PartnerDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const partners = useApiPartners()
-  const entitlement = usePartnerApiEntitlement()
+  const { user } = useAuth()
+  const entitlement = usePartnerApiEntitlement(user?.companyId)
   const partner = partners.find(p => p.id === id)
 
   const [form, setForm] = useState(() => partner)

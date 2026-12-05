@@ -1625,6 +1625,13 @@
       "when": 1796494642283,
       "tag": "0231_etapa7_partner_sandbox",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1796503661226,
+      "tag": "0232_homologacao_parceiros_independente",
+      "breakpoints": true
     }
   ]
 }

@@ -40,6 +40,7 @@ export type IntegrationAuth =
       clientId: string | null
       /** parceiro dono da credencial (null em credencial de equipamento ou API Key) */
       partnerId: string | null
+      isSandbox?: boolean
     }
   | { ok: false; status: number; error: string; code: 'UNAUTHORIZED' | 'PARTNER_NOT_AUTHORIZED' | 'FORBIDDEN' | 'IP_NOT_ALLOWED' }
 
@@ -92,6 +93,7 @@ export async function authenticateIntegration(
         method: 'oauth2',
         clientId,
         partnerId: acesso.partnerId,
+        isSandbox: acesso.isSandbox === true,
       }
     }
     // Bearer inválido só é erro se não houver API Key como alternativa

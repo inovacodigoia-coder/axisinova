@@ -577,6 +577,7 @@ export type Database = {
           notes: string | null
           restored_at: string | null
           restored_by: string | null
+          sandbox_credentials: NonNullable<Json>
           status: string
           type: string
           updated_at: string
@@ -600,6 +601,7 @@ export type Database = {
           notes?: string | null
           restored_at?: string | null
           restored_by?: string | null
+          sandbox_credentials?: NonNullable<Json>
           status?: string
           type: string
           updated_at?: string
@@ -622,6 +624,7 @@ export type Database = {
           notes?: string | null
           restored_at?: string | null
           restored_by?: string | null
+          sandbox_credentials?: NonNullable<Json>
           status?: string
           type?: string
           updated_at?: string
@@ -3870,6 +3873,8 @@ export type Database = {
           partner_api_note: string | null
           partner_api_released_at: string | null
           partner_api_released_by: string | null
+          partner_sandbox_base_url: string | null
+          partner_sandbox_enabled: boolean
           plano: string | null
           segmento: string | null
           sequence_id: number
@@ -3934,6 +3939,8 @@ export type Database = {
           partner_api_note?: string | null
           partner_api_released_at?: string | null
           partner_api_released_by?: string | null
+          partner_sandbox_base_url?: string | null
+          partner_sandbox_enabled?: boolean
           plano?: string | null
           segmento?: string | null
           sequence_id?: number
@@ -3997,6 +4004,8 @@ export type Database = {
           partner_api_note?: string | null
           partner_api_released_at?: string | null
           partner_api_released_by?: string | null
+          partner_sandbox_base_url?: string | null
+          partner_sandbox_enabled?: boolean
           plano?: string | null
           segmento?: string | null
           sequence_id?: number
@@ -6845,6 +6854,7 @@ export type Database = {
           created_by: string | null
           id: string
           is_active: boolean
+          is_sandbox: boolean
           last_used_at: string | null
           name: string
           partner_id: string | null
@@ -6861,6 +6871,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           is_active?: boolean
+          is_sandbox?: boolean
           last_used_at?: string | null
           name: string
           partner_id?: string | null
@@ -6876,6 +6887,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           is_active?: boolean
+          is_sandbox?: boolean
           last_used_at?: string | null
           name?: string
           partner_id?: string | null
@@ -9015,6 +9027,33 @@ export type Database = {
           },
         ]
       }
+      partner_sandbox_catalogo: {
+        Row: {
+          codigo: string
+          company_id: string
+          nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          codigo: string
+          company_id: string
+          nome: string
+        }
+        Update: {
+          codigo?: string
+          company_id?: string
+          nome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_sandbox_catalogo_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partner_sandbox_cpfs: {
         Row: {
           ativo: boolean
@@ -9044,6 +9083,104 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_sandbox_orders: {
+        Row: {
+          client_id: string
+          company_id: string
+          created_at: string
+          id: string
+          partner_id: string
+          payload: NonNullable<Json>
+          protocolo_parceiro: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          company_id: string
+          created_at?: string
+          id?: string
+          partner_id: string
+          payload?: NonNullable<Json>
+          protocolo_parceiro: string
+          status?: string
+        }
+        Update: {
+          client_id?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          partner_id?: string
+          payload?: NonNullable<Json>
+          protocolo_parceiro?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_sandbox_orders_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_sandbox_orders_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "api_partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_sandbox_runs: {
+        Row: {
+          aprovado: boolean
+          checks: NonNullable<Json>
+          company_id: string
+          created_at: string
+          id: string
+          partner_id: string
+          protocolo_parceiro: string
+          usuario_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aprovado?: boolean
+          checks: NonNullable<Json>
+          company_id: string
+          created_at?: string
+          id?: string
+          partner_id: string
+          protocolo_parceiro: string
+          usuario_id?: string | null
+        }
+        Update: {
+          aprovado?: boolean
+          checks?: NonNullable<Json>
+          company_id?: string
+          created_at?: string
+          id?: string
+          partner_id?: string
+          protocolo_parceiro?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_sandbox_runs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_sandbox_runs_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "api_partners"
             referencedColumns: ["id"]
           },
         ]
@@ -15848,6 +15985,45 @@ export type Database = {
       partner_api_token_transicao: {
         Args: { _iniciar: boolean }
         Returns: string
+      }
+      partner_homologacao_catalogo_sincronizar: {
+        Args: { _company_id: string }
+        Returns: number
+      }
+      partner_homologacao_configurar: {
+        Args: { _ativo: boolean; _company_id: string }
+        Returns: undefined
+      }
+      partner_homologacao_contexto: {
+        Args: { _company_id: string }
+        Returns: Json
+      }
+      partner_homologacao_cpf_salvar: {
+        Args: {
+          _ativo?: boolean
+          _company_id: string
+          _cpf: string
+          _rotulo: string
+        }
+        Returns: undefined
+      }
+      partner_homologacao_credencial: {
+        Args: {
+          _client_id: string
+          _company_id: string
+          _created_by: string
+          _partner_id: string
+          _secret_hash: string
+        }
+        Returns: string
+      }
+      partner_homologacao_gestor: {
+        Args: { _company_id: string }
+        Returns: boolean
+      }
+      partner_homologacao_url_salvar: {
+        Args: { _base_url: string; _company_id: string }
+        Returns: undefined
       }
       partner_sandbox_catalogo_copiar: {
         Args: { _origem_id: string; _sandbox_id: string }

@@ -26,6 +26,7 @@ export interface ApiPartner {
   apiAuthorized: boolean
   status: ApiPartnerStatus
   credentials: ApiPartnerCredential[]
+  sandboxCredentials?: ApiPartnerCredential[]
   lastSyncAt: string | null
   createdAt: string
   /** Arquivado (substitui a exclusão): nunca acessa a API; só o Super Admin restaura. */

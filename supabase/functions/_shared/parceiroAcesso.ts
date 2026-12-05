@@ -18,6 +18,7 @@ export interface ClienteOAuth {
   revoked_at: string | null
   partner_id: string | null
   uso: string | null
+  is_sandbox?: boolean
 }
 
 export type AcessoCliente =
@@ -40,7 +41,7 @@ export async function carregarCliente(db: Db, clientId: string, companyId?: stri
   if (!clientId) return null
   let query = db
     .from('integration_oauth_clients')
-    .select('id, company_id, client_id, secret_hash, scopes, is_active, revoked_at, partner_id, uso')
+    .select('id, company_id, client_id, secret_hash, scopes, is_active, revoked_at, partner_id, uso, is_sandbox')
     .eq('client_id', clientId)
   if (companyId) query = query.eq('company_id', companyId)
   const { data } = await query.maybeSingle()
@@ -73,12 +74,13 @@ export async function avaliarCliente(db: Db, client: ClienteOAuth | null): Promi
 
   const { data: company } = await db
     .from('companies')
-    .select('partner_api_enabled, is_sandbox')
+    .select('partner_api_enabled, is_sandbox, partner_sandbox_enabled')
     .eq('id', client.company_id)
     .maybeSingle()
   if (company?.partner_api_enabled !== true) return NEGADO_PARCEIRO
 
-  const isSandbox = company.is_sandbox === true
+  const isSandbox = client.is_sandbox === true || company.is_sandbox === true
+  if (client.is_sandbox === true && company.partner_sandbox_enabled !== true) return NEGADO_PARCEIRO
   if (!sandboxCredentialMatches({ sandbox: isSandbox, partner: true, clientId: client.client_id })) return NEGADO_CREDENCIAL
   return { ok: true, client, partnerId: String(partner.id), isSandbox }
 }

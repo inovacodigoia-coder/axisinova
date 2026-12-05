@@ -1,5 +1,13 @@
 # Tarefas
 
+## Homologação no menu Parceiros — ajustes solicitados
+
+- [ ] Exibir aba Homologação com estado da empresa, CPFs, guia e acompanhamento.
+- [x] Confirmado: cada empresa terá homologação própria, separada da produção, sem parar atendimentos reais.
+- [ ] Implementar ativação independente, credenciais separadas e fila exclusiva de testes por empresa.
+- [ ] Preparar execução de testes e resultados no menu Parceiros conforme o isolamento confirmado.
+- [ ] Conferir tela e teste fictício com sessão temporária de testericardo@teste.com, explicitamente autorizada; encerrar sessão e limpar credenciais/fixtures ao finalizar.
+
 ## API de Parceiros — Etapa 7
 
 - [x] Levantar empresa teste, catálogo, parceiros arquivados, pedidos e geração do guia.

@@ -7,6 +7,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { authenticateIntegration } from '../_shared/integrationAuth.ts'
 import { SANDBOX_CPF_NOT_ALLOWED, SANDBOX_MESSAGE } from '../_shared/partnerSandbox.ts'
 import { consultarPedidoParceiro, statusLabel } from '../_shared/parceiroAcesso.ts'
+import { atenderHomologacao } from '../_shared/partnerHomologacaoOrders.ts'
 import {
   codigoDeErro, consumirLimites, emSegundoPlano, gravarLog, linhaDeLog, mensagemFilaCheia, mensagemLimite, novoContexto,
   regrasPartnerOrders, verificarPostParceiro, type CtxApi,
@@ -164,6 +165,11 @@ async function atender(req: Request, supabase: any, ctx: CtxApi): Promise<Respon
   ctx.partnerId = auth.partnerId
   if (!auth.partnerId) {
     return err('PARTNER_NOT_FOUND', 'Nenhum parceiro cadastrado para estas credenciais', 403)
+  }
+  if (auth.isSandbox) {
+    if (!auth.scopes.includes(req.method === 'POST' ? 'orders:write' : 'orders:read')) return err('FORBIDDEN', 'Token sem o escopo necessário.', 403)
+    const response = await atenderHomologacao(req, supabase, companyId, auth.partnerId, clientId, ctx)
+    return new Response(response.body, { status: response.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
 
   const { data: partner } = await supabase

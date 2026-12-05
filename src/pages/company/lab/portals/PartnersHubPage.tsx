@@ -2,21 +2,23 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import PartnersListPage from './PartnersListPage'
 import { PartnerOrdersTable } from '@/components/lab/portals/partners/PartnerOrdersTable'
+import { PartnerSandboxTab } from '@/components/lab/portals/partners/PartnerSandboxTab'
 
 export default function PartnersHubPage() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const tab = pathname.endsWith('/pedidos') ? 'pedidos' : 'parceiros'
+  const tab = pathname.endsWith('/pedidos') ? 'pedidos' : pathname.endsWith('/homologacao') ? 'homologacao' : 'parceiros'
 
   return (
     <div className="space-y-5">
       <Tabs
         value={tab}
-        onValueChange={v => navigate(v === 'pedidos' ? '/app/portais/parceiros/pedidos' : '/app/portais/parceiros')}
+        onValueChange={v => navigate(v === 'parceiros' ? '/app/portais/parceiros' : `/app/portais/parceiros/${v}`)}
       >
         <TabsList className="flex-wrap">
           <TabsTrigger value="parceiros">Parceiros</TabsTrigger>
           <TabsTrigger value="pedidos">Pedidos Recebidos</TabsTrigger>
+          <TabsTrigger value="homologacao">Homologação</TabsTrigger>
         </TabsList>
 
         <TabsContent value="parceiros" className="mt-5">
@@ -30,6 +32,7 @@ export default function PartnersHubPage() {
           </div>
           <PartnerOrdersTable />
         </TabsContent>
+        <TabsContent value="homologacao" className="mt-5"><PartnerSandboxTab /></TabsContent>
       </Tabs>
     </div>
   )

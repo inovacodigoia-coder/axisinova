@@ -8,9 +8,12 @@ export interface SandboxGuideContext {
   is_sandbox: boolean
   cpfs: { cpf: string; rotulo: string; ativo: boolean }[]
   base_url: string | null
+  legacy_sandbox?: boolean
+  can_manage?: boolean
+  catalog?: PartnerCatalogExam[]
 }
 
-// Pending Etapa 7 schema: this module is intentionally not wired into production yet.
+// Server-side environment context; never inferred from a credential prefix.
 const client = supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> }
 
 export async function sandboxRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
@@ -20,16 +23,21 @@ export async function sandboxRpc<T>(name: string, args: Record<string, unknown>)
 }
 
 export async function fetchSandboxGuideContext(companyId: string) {
-  return sandboxRpc<SandboxGuideContext>('partner_sandbox_guia', { _company_id: companyId })
+  return sandboxRpc<SandboxGuideContext>('partner_homologacao_contexto', { _company_id: companyId })
 }
 
-/** Wire this after schema deployment; environment is determined by the server, not the prefix. */
-export async function generatePartnerGuideForEnvironment(partner: ApiPartner, catalog: PartnerCatalogExam[], salvar = true) {
+/** Environment is determined by the server, not the credential prefix. */
+export async function generatePartnerGuideForEnvironment(partner: ApiPartner, catalog: PartnerCatalogExam[], salvar = true, sandbox = false) {
   const [config, context] = await Promise.all([fetchPartnerApiDocumentationConfig(), fetchSandboxGuideContext(partner.companyId)])
-  if (context.is_sandbox) {
+  if (sandbox || context.legacy_sandbox) {
+    if (!context.is_sandbox) throw new Error('Homologação não ativada para esta empresa.')
     const cpfs = context.cpfs.filter(c => c.ativo).map(c => c.cpf)
     if (!cpfs.length) throw new Error('Cadastre ao menos um CPF de teste ativo antes de gerar o guia.')
     config.sandbox = { cpfs, baseUrl: context.base_url || config.baseUrl }
+    catalog = context.catalog || []
+    const credentials = partner.sandboxCredentials?.length ? partner.sandboxCredentials : partner.credentials.filter(c => c.clientId?.startsWith('axis_cid_test_'))
+    if (!credentials.some(c => !c.revokedAt && c.clientId)) throw new Error('Gere a credencial de homologação deste parceiro antes do guia.')
+    partner = { ...partner, credentials }
   }
   return generatePartnerIntegrationGuide(partner, catalog, config, { salvar })
 }

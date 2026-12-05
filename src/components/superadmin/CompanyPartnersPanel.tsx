@@ -22,6 +22,7 @@ interface PartnerRow {
   contact_email: string | null
   contact_phone: string | null
   credentials: ApiPartnerCredential[]
+  sandbox_credentials?: ApiPartnerCredential[]
   archived_at: string | null
 }
 
@@ -39,6 +40,7 @@ function toApiPartner(r: PartnerRow, companyId: string): ApiPartner {
     apiAuthorized: r.api_authorized,
     status: r.status === 'inactive' ? 'inactive' : 'active',
     credentials: Array.isArray(r.credentials) ? r.credentials : [],
+    sandboxCredentials: r.sandbox_credentials || [],
     lastSyncAt: null,
     createdAt: new Date().toISOString(),
     archivedAt: r.archived_at,
@@ -63,7 +65,7 @@ export function CompanyPartnersPanel({ companyId }: { companyId: string }) {
     setLoading(true)
     const { data, error } = await supabase
       .from('api_partners')
-      .select('id, name, document, type, status, api_authorized, contact_name, contact_email, contact_phone, credentials, archived_at')
+      .select('id, name, document, type, status, api_authorized, contact_name, contact_email, contact_phone, credentials, sandbox_credentials, archived_at')
       .eq('company_id', companyId)
       .order('created_at', { ascending: false })
     if (!error) setRows((data || []) as unknown as PartnerRow[])
@@ -91,14 +93,14 @@ export function CompanyPartnersPanel({ companyId }: { companyId: string }) {
     })()
   }, [companyId])
 
-  const generateGuide = async (row: PartnerRow) => {
+  const generateGuide = async (row: PartnerRow, sandbox = false) => {
     const partner = toApiPartner(row, companyId)
-    if (!canGeneratePartnerGuide(partner)) {
+    if (!canGeneratePartnerGuide(sandbox ? { ...partner, credentials: partner.sandboxCredentials || [] } : partner)) {
       toast.error('Este parceiro ainda não possui credenciais ativas para gerar o guia.')
       return
     }
     try {
-      await generatePartnerGuideForEnvironment(partner, catalog)
+      await generatePartnerGuideForEnvironment(partner, catalog, true, sandbox)
       toast.success('Guia de integração gerado.')
     } catch (e) {
       toast.error(e instanceof Error && e.message.includes('CPF') ? e.message : 'Não foi possível ler a configuração atual da API. Tente novamente.')
@@ -181,6 +183,7 @@ export function CompanyPartnersPanel({ companyId }: { companyId: string }) {
                 >
                   <FileDown className="h-3.5 w-3.5" /> Gerar Guia
                 </Button>
+                {!!r.sandbox_credentials?.some(c => !c.revokedAt) && <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => void generateGuide(r, true)}><FileDown className="h-3.5 w-3.5" /> Guia de Homologação</Button>}
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                   r.api_authorized
                     ? 'bg-[hsl(142,71%,45%)]/15 text-[hsl(142,71%,30%)]'
