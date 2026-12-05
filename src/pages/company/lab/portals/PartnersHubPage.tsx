@@ -15,7 +15,7 @@ export default function PartnersHubPage() {
         value={tab}
         onValueChange={v => navigate(v === 'parceiros' ? '/app/portais/parceiros' : `/app/portais/parceiros/${v}`)}
       >
-        <TabsList className="flex-wrap">
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="parceiros">Parceiros</TabsTrigger>
           <TabsTrigger value="pedidos">Pedidos Recebidos</TabsTrigger>
           <TabsTrigger value="homologacao">Homologação</TabsTrigger>

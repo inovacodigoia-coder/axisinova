@@ -1,7 +1,7 @@
 import { LIMITES_PEDIDO } from '../../supabase/functions/_shared/pedidoParceiroValidacao'
 import { SANDBOX_CPF_NOT_ALLOWED } from '../../supabase/functions/_shared/partnerSandbox'
 
-export const PARTNER_GUIDE_VERSION = '5.1'
+export const PARTNER_GUIDE_VERSION = '5.2'
 export const PARTNER_GUIDE_UPDATED_AT = '2026-12-05'
 
 export interface PartnerApiLimit {
@@ -100,6 +100,7 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
     'O servidor identifica a empresa pelo cadastro da credencial e inclui company_id no token assinado. A resposta OAuth apresenta access_token, token_type, expires_in e scope; não retorna company_id como campo separado.',
     'Nas chamadas de pedidos, status e catálogo, use Authorization: Bearer {token}. O servidor confere novamente a credencial e o vínculo com a empresa; um ID informado na requisição não troca esse vínculo.',
     'Para integrar com outro laboratório, obtenha as credenciais autorizadas dessa empresa. Homologação e produção usam credenciais próprias e não intercambiáveis.',
+    'Cada empresa pode ter homologação ativada pelo Super Admin, independente da produção. Use as credenciais de teste para acessar catálogo e fila exclusivos da homologação; elas nunca criam atendimento clínico.',
   ]
 
   const createRequestExample = JSON.stringify({
@@ -112,16 +113,17 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
       ...(config.sandbox ? {} : { telefone: '(84) 99999-1234' }),
     },
     exames: [{ codigo: 'VDRL' }, { codigo: 'FR' }],
-    medico_solicitante: { nome: 'Dr. Rafael Andrade', conselho: 'CRM', uf: 'RN', numero_inscricao: '12345' },
+    ...(config.sandbox ? {} : { medico_solicitante: { nome: 'Dr. Rafael Andrade', conselho: 'CRM', uf: 'RN', numero_inscricao: '12345' } }),
   }, null, 2)
 
   const createResponseExample = JSON.stringify({
     success: true,
+    ...(config.sandbox ? { ambiente: 'homologacao' } : {}),
     pedido_id: 'b0f1c8e2-0000-4000-8000-000000000001',
     protocolo_parceiro: protocolo,
     status: 'RECEBIDO',
     message: config.sandbox ? 'Pedido fictício recebido na homologação. Nenhum atendimento real será criado.' : 'Pedido recebido e aguardando autorização. O atendimento só é criado após liberação pela equipe do laboratório.',
-    paciente: { nome: config.sandbox ? 'Paciente Fictício 01' : 'Maria Aparecida Souza', cpf: config.sandbox?.cpfs[0] || '123.456.789-09', cadastrado: false },
+    ...(config.sandbox ? {} : { paciente: { nome: 'Maria Aparecida Souza', cpf: '123.456.789-09', cadastrado: false } }),
     exames: [
       { codigo: 'VDRL', nome: 'Pesquisa de Sífilis (VDRL)', status: 'RECEBIDO' },
       { codigo: 'FR', nome: 'Fator Reumatoide (FR)', status: 'RECEBIDO' },
@@ -237,7 +239,7 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
       'Ao reenviar o mesmo protocolo, trate DUPLICATE_ORDER como idempotência usando pedido_id e situacao; não envie dados do paciente para consultar.',
       'Respeite Retry-After em RATE_LIMITED e aguarde a liberação da fila em QUEUE_FULL.',
       'Se o segredo vazar, solicite imediatamente a regeneração das credenciais ao laboratório; a credencial anterior é revogada.',
-      'Enquanto o status for AGUARDANDO_AUTORIZACAO, aguarde a equipe do laboratório autorizar o pedido; o protocolo interno permanece null.',
+      config.sandbox ? 'Na homologação, AGUARDANDO_AUTORIZACAO significa pedido fictício recebido; ele nunca vira atendimento clínico. Confira as verificações em Parceiros → Homologação.' : 'Enquanto o status for AGUARDANDO_AUTORIZACAO, aguarde a equipe do laboratório autorizar o pedido; o protocolo interno permanece null.',
       'Suporte: comercial@inovacodigoia.com.br · (84) 9450-5536.',
     ],
   }

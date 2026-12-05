@@ -1632,6 +1632,13 @@
       "when": 1796503661226,
       "tag": "0232_homologacao_parceiros_independente",
       "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1796504275046,
+      "tag": "0233_homologacao_autorizacao_isolada",
+      "breakpoints": true
     }
   ]
 }

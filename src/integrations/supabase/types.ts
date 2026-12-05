@@ -577,6 +577,7 @@ export type Database = {
           notes: string | null
           restored_at: string | null
           restored_by: string | null
+          sandbox_authorized: boolean
           sandbox_credentials: NonNullable<Json>
           status: string
           type: string
@@ -601,6 +602,7 @@ export type Database = {
           notes?: string | null
           restored_at?: string | null
           restored_by?: string | null
+          sandbox_authorized?: boolean
           sandbox_credentials?: NonNullable<Json>
           status?: string
           type: string
@@ -624,6 +626,7 @@ export type Database = {
           notes?: string | null
           restored_at?: string | null
           restored_by?: string | null
+          sandbox_authorized?: boolean
           sandbox_credentials?: NonNullable<Json>
           status?: string
           type?: string
@@ -16020,6 +16023,10 @@ export type Database = {
       partner_homologacao_gestor: {
         Args: { _company_id: string }
         Returns: boolean
+      }
+      partner_homologacao_parceiro_autorizar: {
+        Args: { _ativo: boolean; _company_id: string; _partner_id: string }
+        Returns: undefined
       }
       partner_homologacao_url_salvar: {
         Args: { _base_url: string; _company_id: string }

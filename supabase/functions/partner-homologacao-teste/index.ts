@@ -26,12 +26,12 @@ Deno.serve(async req => {
   const companyId = profile.company_id
   const { data: context, error: contextError } = await userDb.rpc('partner_homologacao_contexto', { _company_id: companyId })
   if (contextError || !context?.can_manage || !context?.is_sandbox) return json({ error: 'Homologação não ativada ou acesso sem permissão administrativa.' }, 403)
-  const { data: partner } = await db.from('api_partners').select('company_id,status,api_authorized,archived_at').eq('id', parsed.data.partner_id).eq('company_id', companyId).maybeSingle()
+  const { data: partner } = await db.from('api_partners').select('company_id,status,sandbox_authorized,archived_at').eq('id', parsed.data.partner_id).eq('company_id', companyId).maybeSingle()
   const { data: client } = await db.from('integration_oauth_clients').select('client_id').eq('company_id', companyId).eq('partner_id', parsed.data.partner_id).eq('is_sandbox', true).eq('is_active', true).is('revoked_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
   if (!partner || !client) return json({ error: 'Gere a credencial de homologação para um parceiro autorizado.' }, 400)
   const protocol = `HML-${crypto.randomUUID()}`
   try {
-    const checks = await runSandboxChecks({ companyId, context, partner: { companyId, status: partner.status, apiAuthorized: partner.api_authorized, archivedAt: partner.archived_at, credentials: [{ clientId: client.client_id }] }, secret: parsed.data.secret, examCode: parsed.data.exam_code, protocol, transport: (endpoint, init) => fetch(`${url}/functions/v1/${endpoint}`, { ...init, signal: AbortSignal.timeout(15000) }) })
+    const checks = await runSandboxChecks({ companyId, context, partner: { companyId, status: partner.status, apiAuthorized: partner.sandbox_authorized, archivedAt: partner.archived_at, credentials: [{ clientId: client.client_id }] }, secret: parsed.data.secret, examCode: parsed.data.exam_code, protocol, transport: (endpoint, init) => fetch(`${url}/functions/v1/${endpoint}`, { ...init, signal: AbortSignal.timeout(15000) }) })
     const approved = checks.length === 6 && checks.every(c => c.ok)
     const { data: saved, error } = await db.from('partner_sandbox_runs').insert({ company_id: companyId, partner_id: parsed.data.partner_id, usuario_id: auth.user.id, protocolo_parceiro: protocol, checks, aprovado: approved }).select('id').single()
     if (error) return json({ error: 'Teste executado, mas não foi possível salvar o resultado. Consulte os pedidos antes de repetir.', checks, protocolo_parceiro: protocol }, 500)

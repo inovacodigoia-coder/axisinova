@@ -66,11 +66,11 @@ export async function avaliarCliente(db: Db, client: ClienteOAuth | null): Promi
 
   const { data: partner } = await db
     .from('api_partners')
-    .select('id, status, api_authorized, archived_at')
+    .select('id, status, api_authorized, sandbox_authorized, archived_at')
     .eq('id', client.partner_id)
     .eq('company_id', client.company_id)
     .maybeSingle()
-  if (!partner || partner.archived_at || partner.status !== 'active' || partner.api_authorized !== true) return NEGADO_PARCEIRO
+  if (!partner || partner.archived_at || partner.status !== 'active' || (client.is_sandbox === true ? partner.sandbox_authorized !== true : partner.api_authorized !== true)) return NEGADO_PARCEIRO
 
   const { data: company } = await db
     .from('companies')

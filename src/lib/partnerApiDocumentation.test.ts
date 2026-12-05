@@ -58,7 +58,7 @@ describe('Etapa 5 — fonte única do PDF e /docs', () => {
     expect(doc.errorExamples.duplicateOrder).not.toContain('"paciente"')
     expect(doc.examListResponseExample).toContain('"code"')
     expect(doc.examListResponseExample).toContain('"name"')
-    expect(doc.versao).toBe('5.1')
+    expect(doc.versao).toBe('5.2')
     expect(doc.atualizadoEm).toBe('2026-12-05')
   })
 

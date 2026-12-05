@@ -2,22 +2,25 @@
 
 ## Homologação no menu Parceiros — ajustes solicitados
 
-- [ ] Exibir aba Homologação com estado da empresa, CPFs, guia e acompanhamento.
+- [x] Exibir aba Homologação com estado da empresa, CPFs, guia e acompanhamento.
 - [x] Confirmado: cada empresa terá homologação própria, separada da produção, sem parar atendimentos reais.
-- [ ] Implementar ativação independente, credenciais separadas e fila exclusiva de testes por empresa.
-- [ ] Preparar execução de testes e resultados no menu Parceiros conforme o isolamento confirmado.
-- [ ] Conferir tela e teste fictício com sessão temporária de testericardo@teste.com, explicitamente autorizada; encerrar sessão e limpar credenciais/fixtures ao finalizar.
+- [x] Implementar ativação independente, credenciais separadas e fila exclusiva de testes por empresa.
+- [x] Preparar execução de testes e resultados no menu Parceiros conforme o isolamento confirmado.
+- [x] Conferir tela e teste fictício com sessão temporária de testericardo@teste.com, explicitamente autorizada; encerrar sessão e limpar credenciais/fixtures ao finalizar.
 
 ## API de Parceiros — Etapa 7
 
 - [x] Levantar empresa teste, catálogo, parceiros arquivados, pedidos e geração do guia.
 - [x] Origem do catálogo autorizada: LabSaúde, copiar somente códigos e nomes.
 - [x] Escopo confirmado: somente preparar e testar agora, sem ativar ou publicar.
-- [ ] Ativar, copiar catálogo e publicar: aguarda nova autorização explícita.
+- [x] Implantar estrutura e painel; homologação ativa na empresa teste. Novo modelo por empresa implantado em 05/12/2026.
+- [ ] Publicação da tela no site ao vivo: depende da publicação pelo responsável.
 - [x] Preparar isolamento sandbox, credenciais, CPFs permitidos, cópia idempotente, painel e guia, sem aplicar schema nem ligar controles.
 - [x] Preparar guarda de criação clínica no servidor e levantar efeitos indiretos de apoio, BI, triagem e relatórios.
 - [x] 53 testes passaram; prévia fictícia do PDF gerada e conferida; reversão em docs/api-parceiros-etapa7.md.
-- [ ] Após autorização: ligar painel e gerador por ambiente, copiar os 138 códigos previstos de LabSaúde, conferir efeitos e teste externo com credencial especificamente autorizada.
+- [x] Painel e guia ligados; fluxo real de homologação e PDF conferidos com parceiro descartável autorizado, removido ao concluir.
+- [ ] Cópia opcional dos códigos de LabSaúde para a empresa dedicada teste: disponível ao Super Admin; não executada nesta alteração.
+- [ ] Conferência pela rede/IP de um parceiro externo: depende do parceiro; botão interno não certifica sua rede.
 
 ## API de Parceiros — Etapa 6A
 

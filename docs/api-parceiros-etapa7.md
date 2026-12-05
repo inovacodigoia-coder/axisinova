@@ -1,8 +1,31 @@
-# Etapa 7 — preparação da homologação
+# Etapa 7 — homologação por empresa
 
 ## Estado da entrega
-**Preparada e testada; não ativada nem publicada**, conforme resposta “Só preparar agora”, em 05/12/2026.
-Nenhuma sessão de usuário, parceiro autorizado, credencial externa ou pedido foi criado nesta tarefa. Tokens dos testes existem somente em memória com chave fictícia, fora do serviço real.
+**Homologação independente implantada em 05/12/2026.** Cada empresa tem ativação própria, sem transformar a produção em teste. A ativação existente da empresa dedicada `teste` foi preservada; nenhuma empresa real foi ativada automaticamente.
+
+## Configurar e usar
+1. Super Admin → Gestão de Clientes → empresa → Configurações → Integrações → **Homologação desta empresa**: ativar. URL opcional é própria da empresa, sem mudar a URL de produção.
+2. Na conta da empresa, Parceiros → **Homologação**: cadastrar os CPFs fictícios padrão e atualizar códigos/nomes do catálogo da própria empresa. Não copia pacientes, resultados ou parâmetros clínicos.
+3. Selecionar parceiro ativo e ligar **Autorizado somente na homologação**. Isso não autoriza produção.
+4. Gerar credencial de homologação; copiar o segredo uma única vez. A regeneração revoga somente a credencial de teste anterior.
+5. Gerar guia personalizado de homologação, com ID da empresa, credencial de teste, códigos/nomes e CPFs permitidos.
+6. Executar teste completo: OAuth 200, catálogo 200, POST fictício 202, leitura GET 200, reenvio 409 e CPF fora da lista 422. Resultado seguro é salvo no histórico de 30 dias da tela; não há aprovação automática para produção.
+7. Parceiro externo também deve testar a própria conexão/IP conforme o guia. O botão faz chamadas pelo servidor da API, não certifica a rede externa do parceiro.
+
+## Isolamento atual
+- `partner_sandbox_enabled` ativa homologação por empresa; `integration_oauth_clients.is_sandbox` decide o ambiente da credencial revalidada a cada chamada.
+- Catálogo: `partner_sandbox_catalogo`; fila: `partner_sandbox_orders`; verificações: `partner_sandbox_runs`. Nenhuma delas cria atendimento ou dispara módulos clínicos.
+- POST guarda apenas CPF permitido, identificação fictícia cadastrada e exames; campos pessoais, contatos e informações clínicas recebidos são descartados.
+- Autorização de homologação é independente (`sandbox_authorized`), com controle administrativo no servidor e auditoria.
+- Equipamentos mantêm autenticação original. Credenciais de teste não acessam pedidos clínicos, resultados ou gráficos de equipamentos.
+- A guarda antiga `companies.is_sandbox` permanece apenas na empresa dedicada `teste`; não deve ser usada para ativar homologação em empresas reais.
+- Não há repetição automática após perda de resposta; consultar protocolo antes de repetir.
+
+## Conferência em 05/12/2026
+Sessão de `testericardo@teste.com` explicitamente autorizada; perfil TI – Administração e setor selecionados. Parceiro fictício descartável exclusivo: testes 200/200/202/200/409/422 confirmados e relidos na tela. PDF de oito páginas baixado pela interface, com ID da empresa, CPF permitido e código TESTE-API1. Desktop e celular conferidos. Fixtures e sessão temporária removidos ao concluir; credenciais existentes e dados clínicos não alterados.
+
+## Histórico da preparação inicial
+As seções abaixo registram a primeira preparação, anterior à implantação e à decisão de homologação paralela por empresa; não são o roteiro atual.
 
 ## Levantamento
 Empresa **teste**: Parceiros ligado, 1 exame ativo (`TESTE-API1 — EXAME FICTÍCIO TESTE API`), 2 parceiros arquivados e 2 pedidos fictícios `received`, nenhum com atendimento. WhatsApp, CRM e apoio desligados.

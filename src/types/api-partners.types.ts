@@ -26,6 +26,7 @@ export interface ApiPartner {
   apiAuthorized: boolean
   status: ApiPartnerStatus
   credentials: ApiPartnerCredential[]
+  sandboxAuthorized?: boolean
   sandboxCredentials?: ApiPartnerCredential[]
   lastSyncAt: string | null
   createdAt: string

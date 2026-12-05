@@ -36,7 +36,7 @@ export function PartnerSandboxTab() {
   const [revision, setRevision] = useState(0)
   const active = partners.filter(p => !p.archivedAt && p.status === 'active')
   const partner = active.find(p => p.id === partnerId)
-  const testPartner = partner ? { ...partner, credentials: partner.sandboxCredentials?.length ? partner.sandboxCredentials : partner.credentials.filter(c => c.clientId?.startsWith('axis_cid_test_')) } : null
+  const testPartner = partner ? { ...partner, apiAuthorized: partner.sandboxAuthorized === true, credentials: partner.sandboxCredentials?.length ? partner.sandboxCredentials : partner.credentials.filter(c => c.clientId?.startsWith('axis_cid_test_')) } : null
   const ready = context && testPartner ? (() => { try { sandboxTestClient(companyId, context, testPartner); return '' } catch (e) { return e instanceof Error ? e.message : 'Teste indisponível.' } })() : ''
   const cpfs = context?.cpfs || []
   const catalog = context?.catalog || []
@@ -116,6 +116,7 @@ export function PartnerSandboxTab() {
         {!active.length && <p className="text-sm text-muted-foreground">Nenhum parceiro ativo. <Link className="text-primary underline" to="/app/portais/parceiros">Cadastrar parceiro</Link></p>}
         {ready && <p className="text-sm text-destructive">{ready}</p>}
         {!context.can_manage && <p className="text-sm text-muted-foreground">Seu acesso pode consultar a homologação; a execução exige permissão administrativa.</p>}
+        <div className="flex items-center gap-3"><Switch aria-label="Autorizar parceiro na homologação" checked={partner?.sandboxAuthorized === true} disabled={busy || !context.can_manage || !partner} onCheckedChange={value => void execute(async () => { if (partner) { await sandboxRpc('partner_homologacao_parceiro_autorizar', { _company_id: companyId, _partner_id: partner.id, _ativo: value }); await loadPartners(companyId) } })} /><Label>Autorizado somente na homologação</Label></div>
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy || !context.can_manage || !!ready || !partner || !examCode || !secret} onClick={() => void run()}><Play className="mr-2 h-4 w-4" />{busy ? 'Aguarde...' : 'Executar teste completo'}</Button>
           <Button variant="outline" disabled={busy || !partner || !activeCpfs} onClick={() => void guide()}><FileDown className="mr-2 h-4 w-4" />Gerar guia de homologação</Button>

@@ -1,0 +1,57 @@
+import { readFileSync } from 'node:fs'
+import { PGlite } from '@electric-sql/pglite'
+import { beforeAll, afterAll, describe, expect, it } from 'vitest'
+const C='00000000-0000-4000-8000-000000000001', P='00000000-0000-4000-8000-000000000002', U='00000000-0000-4000-8000-000000000003', A='00000000-0000-4000-8000-000000000004'
+let db:PGlite
+beforeAll(async()=>{
+ db=new PGlite()
+ await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA auth;CREATE SCHEMA private;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT '${U}'::uuid $$;
+ CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ SELECT coalesce(current_setting('test.role',true),'authenticated') $$;
+ CREATE FUNCTION private.is_super_admin() RETURNS boolean LANGUAGE sql AS $$ SELECT coalesce(current_setting('test.super',true),'false')::boolean $$;
+ CREATE FUNCTION get_user_company_id(uuid) RETURNS uuid LANGUAGE sql AS $$ SELECT '${C}'::uuid $$;
+ CREATE FUNCTION is_company_manager(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
+ CREATE TABLE companies(id uuid PRIMARY KEY,is_sandbox boolean DEFAULT false,partner_api_enabled boolean DEFAULT true);
+ CREATE TABLE api_partners(id uuid PRIMARY KEY,company_id uuid,credentials jsonb DEFAULT '[]',archived_at timestamptz,status text DEFAULT 'active',api_authorized boolean DEFAULT true,auth_method text);
+ CREATE TABLE integration_oauth_clients(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),company_id uuid,partner_id uuid,name text,client_id text,secret_hash text,scopes text[],created_by uuid,is_active boolean DEFAULT true,revoked_at timestamptz,uso text);
+ CREATE TABLE partner_orders(id uuid DEFAULT gen_random_uuid(),company_id uuid,client_id text);
+ CREATE TABLE partner_sandbox_cpfs(company_id uuid,cpf text,rotulo text,ativo boolean,PRIMARY KEY(company_id,cpf));
+ CREATE TABLE partner_sandbox_auditoria(id uuid DEFAULT gen_random_uuid(),company_id uuid,usuario_id uuid,acao text,antes jsonb,depois jsonb);
+ CREATE TABLE exams(id uuid DEFAULT gen_random_uuid(),company_id uuid,internal_code text,name text,is_active boolean,type text);
+ CREATE TABLE system_settings(key text,value jsonb);CREATE TABLE sector_users(user_id uuid,sector_id uuid,company_id uuid);
+ CREATE TABLE company_sectors(id uuid,company_id uuid,allowed_profile_ids uuid[]);CREATE TABLE access_profiles(id uuid,company_id uuid,is_active boolean,permissions jsonb);
+ CREATE FUNCTION partner_sandbox_cpf_valido(text) RETURNS boolean LANGUAGE sql AS $$ SELECT length($1)=11 $$;
+ INSERT INTO companies(id) VALUES('${C}'),('${P}');INSERT INTO api_partners(id,company_id) VALUES('${A}','${C}');`)
+ await db.exec(readFileSync('drizzle/migrations/0232_homologacao_parceiros_independente.sql','utf8'))
+ await db.exec(readFileSync('drizzle/migrations/0233_homologacao_autorizacao_isolada.sql','utf8'))
+})
+afterAll(async()=>{await db.close()})
+describe('Homologação independente por empresa',()=>{
+ it('não ativa produção automaticamente',async()=>{expect((await db.query('select partner_sandbox_enabled,is_sandbox from companies where id=$1',[C])).rows).toEqual([{partner_sandbox_enabled:false,is_sandbox:false}])})
+ it('ativação exige Super Admin e não transforma empresa em teste clínico',async()=>{
+ await expect(db.query('select partner_homologacao_configurar($1,true)',[C])).rejects.toThrow(/Super Admin/)
+ await db.exec("SET test.super='true'");await db.query('select partner_homologacao_configurar($1,true)',[C]);await db.exec("SET test.super='false'")
+ expect((await db.query('select partner_sandbox_enabled,is_sandbox from companies where id=$1',[C])).rows).toEqual([{partner_sandbox_enabled:true,is_sandbox:false}])})
+ it('outra empresa não consulta contexto nem autoriza parceiro',async()=>{
+ await expect(db.query('select partner_homologacao_contexto($1)',[P])).rejects.toThrow(/negado/)
+ await expect(db.query('select partner_homologacao_parceiro_autorizar($1,$2,true)',[P,A])).rejects.toThrow(/negado/)})
+ it('autorizar teste não altera produção',async()=>{
+ await db.query('update api_partners set api_authorized=false where id=$1',[A]);await db.query('select partner_homologacao_parceiro_autorizar($1,$2,true)',[C,A])
+ expect((await db.query('select api_authorized,sandbox_authorized from api_partners where id=$1',[A])).rows).toEqual([{api_authorized:false,sandbox_authorized:true}])})
+ it('regeneração preserva credencial do outro ambiente',async()=>{
+ await db.exec("SET test.role='service_role'")
+ await db.query('select parceiro_credencial_regenerar($1,$2,$3,$4,$5,$6,$7)',[A,C,'axis_cid_production','a'.repeat(64),'fixture',['orders:write'],U])
+ await db.query('select partner_homologacao_credencial($1,$2,$3,$4,$5)',[A,C,'axis_cid_test_fixture','b'.repeat(64),U])
+ expect((await db.query('select is_active from integration_oauth_clients where client_id=$1',['axis_cid_production'])).rows).toEqual([{is_active:true}])
+ await db.query('select parceiro_credencial_regenerar($1,$2,$3,$4,$5,$6,$7)',[A,C,'axis_cid_production2','c'.repeat(64),'fixture',['orders:write'],U])
+ expect((await db.query('select is_active from integration_oauth_clients where client_id=$1',['axis_cid_test_fixture'])).rows).toEqual([{is_active:true}])})
+ it('teste grava só na fila exclusiva, nunca na produção',async()=>{
+ await expect(db.query('insert into partner_orders(company_id,client_id) values($1,$2)',[C,'axis_cid_test_fixture'])).rejects.toThrow(/produção/)
+ await db.query('insert into partner_sandbox_orders(company_id,partner_id,client_id,protocolo_parceiro) values($1,$2,$3,$4)',[C,A,'axis_cid_test_fixture','HML-1'])
+ expect((await db.query('select count(*)::int n from partner_sandbox_orders where company_id=$1',[C])).rows).toEqual([{n:1}])
+ await db.query('insert into partner_orders(company_id,client_id) values($1,$2)',[C,'axis_cid_production2'])
+ expect((await db.query('select count(*)::int n from partner_orders where company_id=$1',[C])).rows).toEqual([{n:1}])})
+ it('visitantes não executam RPCs e navegador não grava resultado falso',async()=>{
+ expect((await db.query(`select count(*)::int n from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname like 'partner_homologacao_%' and has_function_privilege('anon',p.oid,'EXECUTE')`)).rows).toEqual([{n:0}])
+ expect((await db.query(`select has_table_privilege('authenticated','partner_sandbox_runs','INSERT') allowed`)).rows).toEqual([{allowed:false}])})
+})

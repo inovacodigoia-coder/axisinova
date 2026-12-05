@@ -67,12 +67,12 @@ const DEFAULT_PARTNER_DOCUMENTATION = buildPartnerApiDocumentation({
 export const API_GROUPS: ApiGroup[] = [
   {
     tag: 'homologacao-parceiros',
-    description: 'Etapa 7 em preparação: catálogo fictício e CPFs permitidos, sem criação de pacientes ou atendimentos. Implantação depende do horário autorizado.',
-    endpoints: ['partner_sandbox_configurar', 'partner_sandbox_cpf_salvar', 'partner_sandbox_catalogo_copiar', 'partner_sandbox_url_salvar', 'partner_sandbox_guia'].map(name => ({
+    description: 'Homologação independente por empresa: ativação exclusiva do Super Admin, credenciais, catálogo e pedidos fictícios separados da produção. Tela em Parceiros → Homologação; resultados registrados sem tokens, segredos ou dados clínicos.',
+    endpoints: [...['partner_homologacao_configurar', 'partner_homologacao_cpf_salvar', 'partner_homologacao_catalogo_sincronizar', 'partner_homologacao_url_salvar', 'partner_homologacao_contexto', 'partner_homologacao_parceiro_autorizar'].map(name => ({
       id: `rpc-${name}`, method: 'POST' as const, path: `/rpc/${name}`, summary: name,
-      scope: 'system' as const, auth: name === 'partner_sandbox_guia' ? 'Login da própria empresa ou Super Admin' : 'Login de Super Admin',
-      description: 'Preparado, ainda não aplicado: isolamento por empresa e auditoria. Credenciais de teste não são aceitas na produção.',
-    })),
+      scope: 'company' as const, auth: ['partner_homologacao_configurar', 'partner_homologacao_url_salvar'].includes(name) ? 'Login de Super Admin' : 'Login da própria empresa; escrita exige gestor administrativo',
+      description: 'Produção permanece independente. Credenciais de teste são validadas pelo ambiente cadastrado no servidor. Desativar interrompe somente testes. A guarda legada is_sandbox continua apenas na empresa dedicada de testes.',
+    })), { id: 'fn-partner-homologacao-teste', method: 'POST' as const, path: '/partner-homologacao-teste', baseUrl: FUNCTIONS_BASE, summary: 'Executar verificações de homologação e salvar resultado', scope: 'company' as const, auth: 'Login administrativo da própria empresa, homologação ativa', description: 'Verifica OAuth, catálogo, POST 202, GET 200, reenvio 409 e CPF fora da lista 422. Usa o servidor da API; não certifica o IP/conexão externos do parceiro. Guarda apenas resultado de verificações, protocolo fictício e responsável; nunca segredo/token. Payloads clínicos são descartados na homologação.', params: [{ name: 'partner_id', in: 'body' as const, type: 'uuid', required: true, description: 'Parceiro autorizado da própria empresa' }, { name: 'secret', in: 'body' as const, type: 'string', required: true, description: 'Segredo de homologação usado apenas em memória' }, { name: 'exam_code', in: 'body' as const, type: 'string', required: true, description: 'Código do catálogo de homologação' }] }],
   },
   {
     tag: 'seguranca-parceiros',

@@ -66,6 +66,10 @@ export async function authenticateIntegration(
       const client = await carregarCliente(supabase, clientId, typeof payload.company_id === 'string' ? payload.company_id : undefined)
       const acesso = await avaliarCliente(supabase, client)
       if (acesso.ok === false) return { ok: false, status: acesso.status, error: acesso.message, code: acesso.code }
+      if (acesso.isSandbox) {
+        const path = new URL(req.url).pathname
+        if (!/\/(partner-orders(?:\/[^/]+)?|list-exams-for-integration)\/?$/.test(path)) return { ok: false, status: 403, error: 'Credencial de homologação não acessa operações clínicas ou equipamentos.', code: 'FORBIDDEN' }
+      }
       const security = await checkPartnerSecurity(supabase, acesso.client.company_id, acesso.partnerId, ctx?.ip ?? null)
       if (!tokenMatchesClient(verified, acesso.client.company_id, !!acesso.partnerId, security.legacyUntil)) {
         return { ok: false, status: 401, error: 'Token de acesso inválido ou expirado', code: 'UNAUTHORIZED' }

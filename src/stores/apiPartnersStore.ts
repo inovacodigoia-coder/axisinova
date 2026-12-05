@@ -40,6 +40,7 @@ interface PartnerRow {
   api_authorized: boolean
   status: string
   credentials: ApiPartnerCredential[] | null
+  sandbox_authorized?: boolean
   sandbox_credentials?: ApiPartnerCredential[] | null
   last_sync_at: string | null
   created_at: string
@@ -61,6 +62,7 @@ function fromRow(r: PartnerRow): ApiPartner {
     apiAuthorized: r.api_authorized,
     status: r.status as ApiPartner['status'],
     credentials: r.credentials || [],
+    sandboxAuthorized: r.sandbox_authorized === true,
     sandboxCredentials: r.sandbox_credentials || [],
     lastSyncAt: r.last_sync_at,
     createdAt: r.created_at,
