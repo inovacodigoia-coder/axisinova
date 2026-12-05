@@ -83,10 +83,12 @@ export async function generatePartnerIntegrationGuide(
     y += 4
   }
   const code = (text: string) => {
-    const lines = text.split('\n')
     doc.setFont('courier', 'normal').setFontSize(8)
     const lineH = 10
     const padding = 9
+    const lines = text.split('\n').flatMap(line =>
+      line ? doc.splitTextToSize(line, CW - padding * 2) as string[] : [''],
+    )
     let idx = 0
     while (idx < lines.length) {
       let fit = Math.max(1, Math.floor((H - 48 - y - padding * 2) / lineH))
@@ -137,6 +139,7 @@ export async function generatePartnerIntegrationGuide(
   doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...TEXT)
   doc.text(`Documento: ${partner.document}`, M, y); y += 17
   doc.text(`Tipo de parceiro: ${PARTNER_TYPE_LABEL[partner.type]}`, M, y); y += 17
+  doc.text(`ID da empresa (company_id): ${partner.companyId}`, M, y); y += 17
   if (partner.contactName) { doc.text(`Contato: ${partner.contactName} — ${partner.contactEmail}`, M, y); y += 17 }
   doc.text(`Gerado em ${new Date().toLocaleString('pt-BR')}`, M, y)
   newPage()
@@ -146,6 +149,9 @@ export async function generatePartnerIntegrationGuide(
   bullets(['Obter token OAuth2.', 'Enviar POST com protocolo único, paciente e exames.', 'Guardar o protocolo_parceiro e consultar o andamento por ele.', config.sandbox ? 'Pedidos ficam somente na homologação, sem atendimento clínico.' : 'Aguardar autorização interna enquanto o status for AGUARDANDO_AUTORIZACAO.'])
 
   h1('2. Autenticação OAuth2')
+  h2('Identificação da empresa')
+  p(`ID da empresa deste parceiro: ${partner.companyId}`)
+  bullets(content.identificacaoEmpresa)
   h2('POST — URL completa')
   code(content.tokenUrl)
   h2('Seu client_id')

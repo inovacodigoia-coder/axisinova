@@ -94,6 +94,13 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
     'A lista aceita IPv4, IPv6 e faixas CIDR públicas. Login, VPN, API Key legada e servidores de equipamentos não são afetados.',
     'Os tokens de parceiros são assinados por empresa e não podem ser usados em outra empresa. Tokens atuais com assinatura global só são aceitos durante a janela de transição de 2 horas; depois, solicite um token novo.',
   ]
+  const identificacaoEmpresa = [
+    'O ID da empresa (company_id) identifica o laboratório responsável pela integração; não é o client_id, o ID do parceiro nem o protocolo do pedido.',
+    'Não envie company_id no corpo, na URL ou em um cabeçalho para escolher a empresa. Em /oauth-token, informe grant_type, client_id e client_secret; scope é opcional.',
+    'O servidor identifica a empresa pelo cadastro da credencial e inclui company_id no token assinado. A resposta OAuth apresenta access_token, token_type, expires_in e scope; não retorna company_id como campo separado.',
+    'Nas chamadas de pedidos, status e catálogo, use Authorization: Bearer {token}. O servidor confere novamente a credencial e o vínculo com a empresa; um ID informado na requisição não troca esse vínculo.',
+    'Para integrar com outro laboratório, obtenha as credenciais autorizadas dessa empresa. Homologação e produção usam credenciais próprias e não intercambiáveis.',
+  ]
 
   const createRequestExample = JSON.stringify({
     protocolo_parceiro: protocolo,
@@ -220,6 +227,7 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
     limitesTexto,
     campos,
     restricaoIp,
+    identificacaoEmpresa,
     exigirProtocolo: config.exigirProtocolo,
     exigirNascimento: config.exigirNascimento,
     boasPraticas: [

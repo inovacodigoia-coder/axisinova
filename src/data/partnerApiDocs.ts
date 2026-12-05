@@ -10,7 +10,7 @@ export function partnerApiDocEndpoints(content: PartnerApiDocumentation): ApiEnd
       path: '/oauth-token',
       baseUrl: content.functionsBase,
       summary: 'Obter token de acesso do parceiro (OAuth2)',
-      description: 'Fluxo client_credentials. O token vale 1 hora e não tem refresh token. Guarde o client_secret somente no servidor do parceiro, nunca em URL ou log. Em caso de vazamento, solicite regeneração. A lista de IP da empresa em Bloquear pode recusar com 401 invalid_client. Credenciais válidas não são bloqueadas por tentativas inválidas de outras origens; limites e bloqueios reais estão na seção de limites.',
+      description: `Fluxo client_credentials. O token vale 1 hora e não tem refresh token. ${content.identificacaoEmpresa.join(' ')} Guarde o client_secret somente no servidor do parceiro, nunca em URL ou log. Em caso de vazamento, solicite regeneração. A lista de IP da empresa em Bloquear pode recusar com 401 invalid_client. Credenciais válidas não são bloqueadas por tentativas inválidas de outras origens; limites e bloqueios reais estão na seção de limites.`,
       scope: 'partner',
       auth: 'client_id + client_secret no corpo JSON/formulário ou Basic',
       params: [
