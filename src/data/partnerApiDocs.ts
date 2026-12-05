@@ -28,7 +28,7 @@ export function partnerApiDocEndpoints(content: PartnerApiDocumentation): ApiEnd
       path: '/partner-orders',
       baseUrl: content.functionsBase,
       summary: 'Enviar pedido de atendimento',
-      description: `Registra na fila Pedidos Recebidos; nada é criado no atendimento antes da autorização. Obrigatórios: paciente.nome, paciente.cpf e pelo menos um exame. protocolo_parceiro: ${content.campos.protocolo.description} paciente.data_nascimento: ${content.campos.nascimento.description} Códigos repetidos são recusados com as posições. Reenvio do mesmo protocolo responde DUPLICATE_ORDER com pedido_id e situacao, sem dados do paciente. ${content.limitesTexto.join(' ')} Em Bloquear, IP fora da lista recebe 403 IP_NOT_ALLOWED.`,
+      description: `Registra na fila Pedidos Recebidos; nada é criado no atendimento antes da autorização. Obrigatórios: paciente.nome, paciente.cpf e pelo menos um exame. protocolo_parceiro: ${content.campos.protocolo.description} paciente.data_nascimento: ${content.campos.nascimento.description} Códigos repetidos são recusados com as posições. Reenvio do mesmo protocolo responde DUPLICATE_ORDER com pedido_id e situacao, sem dados do paciente. ${content.limitesTexto.join(' ')} Em Bloquear, IP fora da lista recebe 403 IP_NOT_ALLOWED. Na homologação: ${content.regrasHomologacao.join(' ')}`,
       scope: 'partner',
       auth: 'Authorization: Bearer <access_token>',
       params: [

@@ -28,7 +28,9 @@ export async function fetchSandboxGuideContext(companyId: string) {
 
 /** Environment is determined by the server, not the credential prefix. */
 export async function generatePartnerGuideForEnvironment(partner: ApiPartner, catalog: PartnerCatalogExam[], salvar = true, sandbox = false) {
-  const [config, context] = await Promise.all([fetchPartnerApiDocumentationConfig(), fetchSandboxGuideContext(partner.companyId)])
+  const [config, context, company] = await Promise.all([fetchPartnerApiDocumentationConfig(), fetchSandboxGuideContext(partner.companyId), supabase.from('companies').select('name').eq('id', partner.companyId).single()])
+  if (company.error || !company.data?.name) throw new Error('Não foi possível identificar a empresa do guia.')
+  config.companyName = company.data.name
   if (sandbox || context.legacy_sandbox) {
     if (!context.is_sandbox) throw new Error('Homologação não ativada para esta empresa.')
     const cpfs = context.cpfs.filter(c => c.ativo).map(c => c.cpf)

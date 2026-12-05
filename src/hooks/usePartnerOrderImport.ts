@@ -6,6 +6,7 @@ import { useCompanyContext } from '@/context/CompanyContext'
 import { generateOrderHash } from '@/utils/orderHash'
 import { applyImportResults, type BatchProcessResult } from '@/stores/apiPartnerOrdersStore'
 import type { PartnerOrder } from '@/types/api-partner-orders.types'
+import { sandboxClinicalImportAllowed } from '../../supabase/functions/_shared/partnerSandbox'
 
 /** Extrai a mensagem real do erro (Supabase/PostgREST ou Error) para exibir ao usuário. */
 function describeError(err: unknown): string {
@@ -63,6 +64,13 @@ export function usePartnerOrderImport() {
         ok: false,
         errorMessage: 'Sessão sem empresa vinculada — não foi possível criar os atendimentos.',
       }))
+    }
+
+    // Dedicated test companies must stop before patient/attendance numbering or side effects.
+    // The independent partner_sandbox_enabled switch does not block production imports.
+    const { data: environment, error: environmentError } = await supabase.from('companies').select('is_sandbox').eq('id', companyId).single()
+    if (environmentError || !sandboxClinicalImportAllowed(environment)) {
+      return orders.map(o => ({ orderId: o.id, patientName: o.patient.name, cpf: o.patient.cpf, partnerId: o.partnerId, partnerProtocol: o.partnerProtocol, examsCount: o.exams.length, ok: false, errorMessage: environmentError ? 'Não foi possível conferir o ambiente. Nenhum atendimento foi criado.' : 'Pedidos de homologação não podem criar atendimentos clínicos.' }))
     }
 
     const norm = (v: string) =>

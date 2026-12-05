@@ -58,7 +58,7 @@ describe('Etapa 5 — fonte única do PDF e /docs', () => {
     expect(doc.errorExamples.duplicateOrder).not.toContain('"paciente"')
     expect(doc.examListResponseExample).toContain('"code"')
     expect(doc.examListResponseExample).toContain('"name"')
-    expect(doc.versao).toBe('5.2')
+    expect(doc.versao).toBe('5.3')
     expect(doc.atualizadoEm).toBe('2026-12-05')
   })
 
@@ -67,7 +67,7 @@ describe('Etapa 5 — fonte única do PDF e /docs', () => {
     for (const codigo of [
       'UNAUTHORIZED', 'PARTNER_NOT_AUTHORIZED', 'MISSING_FIELD', 'VALIDATION_ERROR', 'INVALID_CPF',
       'INVALID_PROTOCOL', 'INVALID_REFERENCE', 'EXAM_CODE_NOT_FOUND', 'DUPLICATE_EXAM_CODE',
-      'TOO_MANY_EXAMS', 'DUPLICATE_ORDER', 'PAYLOAD_TOO_LARGE', 'RATE_LIMITED', 'QUEUE_FULL', 'LOCKED',
+      'TOO_MANY_EXAMS', 'DUPLICATE_ORDER', 'PAYLOAD_TOO_LARGE', 'RATE_LIMITED', 'QUEUE_FULL', 'SANDBOX_NAME_NOT_ALLOWED',
     ]) expect(codigos).toContain(codigo)
     expect(PARTNER_API_ERRORS.find(e => e.codigo === 'RATE_LIMITED')?.acao).toContain('Retry-After')
   })
@@ -85,6 +85,7 @@ describe('Etapa 5 — consistência entre funções e documentação', () => {
     'supabase/functions/_shared/apiProtecao.ts',
     'supabase/functions/_shared/partnerIp.ts',
     'supabase/functions/_shared/partnerSandbox.ts',
+    'supabase/functions/_shared/partnerHomologacaoOrders.ts',
   ]
   const fontes = arquivos.map(f => readFileSync(f, 'utf8')).join('\n')
   const documentados = new Set(PARTNER_API_ERRORS.map(e => e.codigo))
@@ -95,10 +96,10 @@ describe('Etapa 5 — consistência entre funções e documentação', () => {
 
   it('todo código de erro público usado pelas funções está documentado', () => {
     const usados = new Set<string>()
-    for (const match of fontes.matchAll(/\b(?:err|oauthError)\(\s*'([A-Za-z_]+)'/g)) usados.add(match[1])
+    for (const match of fontes.matchAll(/\b(?:err|error|oauthError)\(\s*'([A-Za-z_]+)'/g)) usados.add(match[1])
     for (const match of fontes.matchAll(/\b(?:error|code):\s*'([A-Za-z_]+)'/g)) usados.add(match[1])
     // Códigos exclusivos do registro interno, nunca retornados como erro público.
-    for (const code of ['BLOCK_BYPASSED_VALID_CREDENTIAL', 'IP_CHECK_ERROR', 'IP_BLOCKED', 'IP_MONITOR']) usados.delete(code)
+    for (const code of ['BLOCK_BYPASSED_VALID_CREDENTIAL', 'IP_CHECK_ERROR', 'IP_BLOCKED', 'IP_MONITOR', 'LOCKED']) usados.delete(code)
     expect([...usados].sort()).toEqual([...usados].filter(c => documentados.has(c)).sort())
   })
 })
@@ -113,11 +114,12 @@ describe('Etapa 6A — configuração publicada nos dois documentos', () => {
     expect(doc.campos.protocolo.required).toBe(protocolo)
     expect(doc.campos.nascimento.required).toBe(nascimento)
   })
-  it('usa janela e bloqueio efetivos, não os intervalos antigos', () => {
+  it('publica limites de uso normal, sem parâmetros internos do bloqueio', () => {
     const doc=buildPartnerApiDocumentation({...config,limites:{partner_post_parceiro:{limite:77,janela_segundos:120},oauth_falhas_par:{limite:8,janela_segundos:300,bloqueio_segundos:1800},oauth_falhas_ip:{limite:40,janela_segundos:600,bloqueio_segundos:3600}}})
     expect(doc.limitesTexto.join(' ')).toContain('77/2 minutos')
-    expect(doc.limitesTexto.join(' ')).toContain('8 falhas do mesmo client_id+IP em 5 minutos bloqueiam por 30 minutos')
-    expect(doc.limitesTexto.join(' ')).toContain('40 falhas em 10 minutos bloqueiam por 1 hora')
+    expect(doc.limitesTexto.join(' ')).not.toContain('8 falhas')
+    expect(doc.limitesTexto.join(' ')).not.toContain('40 falhas')
+    expect(doc.limitesTexto.join(' ')).toContain('Bloqueio temporário após tentativas inválidas repetidas, com Retry-After.')
     expect(doc.errors.find(e=>e.codigo==='IP_NOT_ALLOWED')?.http).toBe('403')
   })
 })

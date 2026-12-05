@@ -24,6 +24,7 @@ beforeAll(async()=>{
  INSERT INTO companies(id) VALUES('${C}'),('${P}');INSERT INTO api_partners(id,company_id) VALUES('${A}','${C}');`)
  await db.exec(readFileSync('drizzle/migrations/0232_homologacao_parceiros_independente.sql','utf8'))
  await db.exec(readFileSync('drizzle/migrations/0233_homologacao_autorizacao_isolada.sql','utf8'))
+ await db.exec(readFileSync('drizzle/migrations/0234_homologacao_catalogo_exclusivo.sql','utf8'))
 })
 afterAll(async()=>{await db.close()})
 describe('Homologação independente por empresa',()=>{
@@ -54,4 +55,16 @@ describe('Homologação independente por empresa',()=>{
  it('visitantes não executam RPCs e navegador não grava resultado falso',async()=>{
  expect((await db.query(`select count(*)::int n from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname like 'partner_homologacao_%' and has_function_privilege('anon',p.oid,'EXECUTE')`)).rows).toEqual([{n:0}])
  expect((await db.query(`select has_table_privilege('authenticated','partner_sandbox_runs','INSERT') allowed`)).rows).toEqual([{allowed:false}])})
+ it('cópia pelo Super Admin só grava códigos e nomes no catálogo de teste e repetir copia zero',async()=>{
+ await db.exec("SET test.role='authenticated'; SET test.super='true'")
+ await db.query('update companies set is_sandbox=true where id=$1',[C])
+ await db.query('insert into exams(company_id,internal_code,name,is_active,type) values($1,$2,$3,true,$4)',[P,'HEM','Hemograma','lab'])
+ for(const n of [1,0]) expect((await db.query('select partner_sandbox_catalogo_copiar($1,$2) n',[P,C])).rows).toEqual([{n}])
+ expect((await db.query('select codigo,nome from partner_sandbox_catalogo where company_id=$1',[C])).rows).toEqual([{codigo:'HEM',nome:'Hemograma'}])
+ expect((await db.query('select count(*)::int n from exams where company_id=$1',[C])).rows).toEqual([{n:0}])
+ expect((await db.query('select count(*)::int n from exams where company_id=$1',[P])).rows).toEqual([{n:1}])
+ await expect(db.query('select partner_sandbox_catalogo_copiar($1,$2)',[C,P])).rejects.toThrow(/sandbox/)
+ await db.exec("SET test.super='false'")
+ await expect(db.query('select partner_sandbox_catalogo_copiar($1,$2)',[P,C])).rejects.toThrow(/Super Admin/)
+ })
 })

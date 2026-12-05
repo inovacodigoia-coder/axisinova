@@ -1,6 +1,8 @@
 // Etapa 7: pure sandbox rules, shared by preparation tests and future handlers.
 // No credentials or patient data are stored by this module.
 export const SANDBOX_CPF_NOT_ALLOWED = 'SANDBOX_CPF_NOT_ALLOWED'
+export const SANDBOX_NAME_NOT_ALLOWED = 'SANDBOX_NAME_NOT_ALLOWED'
+export const SANDBOX_IGNORED_FIELDS = ['telefone', 'email', 'rg', 'endereco', 'medico_solicitante', 'convenio'] as const
 export const SANDBOX_MESSAGE = 'A homologação só aceita CPFs de teste autorizados. Use somente dados fictícios.'
 export const SANDBOX_CLIENT_PREFIX = 'axis_cid_test_'
 export const SANDBOX_SECRET_PREFIX = 'axis_sec_test_'
@@ -43,6 +45,26 @@ export function sandboxCpfAllowed(sandbox: boolean, cpf: string, allowed: readon
   if (!sandbox) return true
   const normalized = cpf.replace(/\D/g, '')
   return validSandboxCpf(normalized) && allowed.includes(normalized)
+}
+
+export function sandboxNameAllowed(sandbox: boolean, name: unknown): boolean {
+  return !sandbox || (typeof name === 'string' && name.trim().startsWith('Paciente Fictício'))
+}
+
+/** Only the dedicated sandbox company blocks clinical import; parallel test activation does not. */
+export function sandboxClinicalImportAllowed(company: { is_sandbox: boolean } | null): boolean {
+  return company?.is_sandbox === false
+}
+
+/** Allowlist before validation: discarded contact/clinical values cannot be stored or echoed. */
+export function sandboxOrderInput(body: Record<string, any>): Record<string, any> {
+  const patient = body.paciente ?? body.patient ?? {}
+  const exams = body.exames ?? body.exams
+  return {
+    protocolo_parceiro: body.protocolo_parceiro ?? body.partnerProtocol,
+    paciente: { nome: patient.nome ?? patient.name, cpf: patient.cpf, data_nascimento: patient.data_nascimento ?? patient.birthDate, sexo: patient.sexo ?? patient.sex },
+    exames: Array.isArray(exams) ? exams.map((item: any) => typeof item === 'string' ? item : { codigo: item?.codigo ?? item?.code }) : exams,
+  }
 }
 
 export function sandboxCredentialPrefixes(sandbox: boolean, partner: boolean) {

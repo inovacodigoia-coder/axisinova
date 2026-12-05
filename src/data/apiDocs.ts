@@ -67,7 +67,7 @@ const DEFAULT_PARTNER_DOCUMENTATION = buildPartnerApiDocumentation({
 export const API_GROUPS: ApiGroup[] = [
   {
     tag: 'homologacao-parceiros',
-    description: 'Homologação independente por empresa: ativação exclusiva do Super Admin, credenciais, catálogo e pedidos fictícios separados da produção. Tela em Parceiros → Homologação; resultados registrados sem tokens, segredos ou dados clínicos.',
+    description: `Homologação independente por empresa: ativação exclusiva do Super Admin, credenciais, catálogo e pedidos fictícios separados da produção. Tela em Parceiros → Homologação; resultados registrados sem tokens, segredos ou dados clínicos. ${DEFAULT_PARTNER_DOCUMENTATION.regrasHomologacao.join(' ')}`,
     endpoints: [...['partner_homologacao_configurar', 'partner_homologacao_cpf_salvar', 'partner_homologacao_catalogo_sincronizar', 'partner_homologacao_url_salvar', 'partner_homologacao_contexto', 'partner_homologacao_parceiro_autorizar'].map(name => ({
       id: `rpc-${name}`, method: 'POST' as const, path: `/rpc/${name}`, summary: name,
       scope: 'company' as const, auth: ['partner_homologacao_configurar', 'partner_homologacao_url_salvar'].includes(name) ? 'Login de Super Admin' : 'Login da própria empresa; escrita exige gestor administrativo',

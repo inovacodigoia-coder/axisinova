@@ -11,7 +11,7 @@ const partner: ApiPartner = {
   credentials: [{ method: 'oauth2', clientId: 'axis_cid_test_PREVIA_SEM_VALIDADE', masked: 'prévia', createdAt: '2026-12-05', revokedAt: null }],
   createdAt: '2026-12-05', archivedAt: null,
 }
-const config = { baseUrl: 'https://api.exemplo.invalid', exigirProtocolo: true, exigirNascimento: true, limites: {} }
+const config = { baseUrl: 'https://api.exemplo.invalid', companyName: 'Empresa Fictícia', exigirProtocolo: true, exigirNascimento: true, limites: {} }
 const catalog = [{ code: 'TESTE1', name: 'Exame Fictício 1', workbench: 'Homologação' }, { code: 'TESTE2', name: 'Exame Fictício 2', workbench: 'Homologação' }]
 describe('Etapa 7 — guia de homologação', () => {
   it('usa URL de homologação e CPF permitido nos exemplos, mantendo produção independente', () => {
@@ -34,6 +34,11 @@ describe('Etapa 7 — guia de homologação', () => {
     for (const cpf of cpfs) { expect(sb).toContain(cpf); expect(prod).not.toContain(cpf) }
     expect(sb).toContain('TESTE1'); expect(sb).toContain('TESTE2')
     expect(sb).toContain('SANDBOX_CPF_NOT_ALLOWED'); expect(prod).not.toContain('SANDBOX_CPF_NOT_ALLOWED')
+    expect(sb).toContain('SANDBOX_NAME_NOT_ALLOWED'); expect(prod).not.toContain('SANDBOX_NAME_NOT_ALLOWED')
+    for (const text of [sb, prod]) {
+      expect(text).toContain('Empresa Fict')
+      for (const forbidden of ['company_id', 'fictional-sandbox', 'LOCKED', 'API Key legada', 'assinatura global', '2 horas', 'falhas do mesmo client_id', 'tentativas inválidas:']) expect(text).not.toContain(forbidden)
+    }
     mkdirSync('/tmp/etapa7', { recursive: true })
     writeFileSync('/tmp/etapa7/Guia-Homologacao-Previa.pdf', new Uint8Array(sandbox.output('arraybuffer')))
   })

@@ -1,5 +1,12 @@
 # Tarefas
 
+## API de Parceiros — Etapa 7.1
+
+- [ ] Ajustar guias: nome da empresa, erros públicos e limites de uso sem parâmetros internos.
+- [ ] Recusar nomes fora de Paciente Fictício e descartar contatos/dados clínicos na homologação, com testes.
+- [ ] Conferir isolamento, catálogo LabSaúde, situação aplicada e informações da Etapa 6A.
+- [ ] Registrar reversão e publicar agora após os testes: autorização recebida em 05/12/2026 às 21:11 UTC (18:11 BRT).
+
 ## Homologação no menu Parceiros — ajustes solicitados
 
 - [x] Exibir aba Homologação com estado da empresa, CPFs, guia e acompanhamento.

@@ -139,7 +139,7 @@ export async function generatePartnerIntegrationGuide(
   doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...TEXT)
   doc.text(`Documento: ${partner.document}`, M, y); y += 17
   doc.text(`Tipo de parceiro: ${PARTNER_TYPE_LABEL[partner.type]}`, M, y); y += 17
-  doc.text(`ID da empresa (company_id): ${partner.companyId}`, M, y); y += 17
+  p(`Empresa: ${config.companyName || 'Laboratório responsável pela credencial'}`)
   if (partner.contactName) { doc.text(`Contato: ${partner.contactName} — ${partner.contactEmail}`, M, y); y += 17 }
   doc.text(`Gerado em ${new Date().toLocaleString('pt-BR')}`, M, y)
   newPage()
@@ -150,7 +150,7 @@ export async function generatePartnerIntegrationGuide(
 
   h1('2. Autenticação OAuth2')
   h2('Identificação da empresa')
-  p(`ID da empresa deste parceiro: ${partner.companyId}`)
+  p(`Empresa: ${config.companyName || 'Laboratório responsável pela credencial'}`)
   bullets(content.identificacaoEmpresa)
   h2('POST — URL completa')
   code(content.tokenUrl)
@@ -170,6 +170,7 @@ export async function generatePartnerIntegrationGuide(
     `protocolo_parceiro: ${content.campos.protocolo.description}`,
     'exames: pelo menos um item { codigo }, sem códigos repetidos.',
   ])
+  if (config.sandbox) bullets(content.regrasHomologacao)
   h2('Exemplo de requisição')
   code(exemplo(content.createRequestExample))
   h2('Resposta real de sucesso — 202')
@@ -192,7 +193,7 @@ export async function generatePartnerIntegrationGuide(
   code(content.examListResponseExample)
 
   h1('6. Erros e o que fazer')
-  table(['HTTP', 'Código', 'Significado', 'Ação'], content.errors.filter(e => config.sandbox || e.codigo !== 'SANDBOX_CPF_NOT_ALLOWED').map(e => [e.http, e.codigo, e.significado, e.acao]), config.sandbox ? [9, 30, 31, 30] : [9, 22, 34, 35])
+  table(['HTTP', 'Código', 'Significado', 'Ação'], content.errors.filter(e => config.sandbox || !e.codigo.startsWith('SANDBOX_')).map(e => [e.http, e.codigo, e.significado, e.acao]), config.sandbox ? [9, 30, 31, 30] : [9, 22, 34, 35])
   h2('Exemplos atuais')
   code(content.errorExamples.examNotFound)
   code(content.errorExamples.duplicateExam)

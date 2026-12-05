@@ -1,5 +1,5 @@
 import { lerCorpoLimitado, limparCorpo, lerProtocolo, validarCampos, falhaExamesRepetidos, codigoDoExame } from './pedidoParceiroValidacao.ts'
-import { validSandboxCpf, SANDBOX_CPF_NOT_ALLOWED, SANDBOX_MESSAGE } from './partnerSandbox.ts'
+import { validSandboxCpf, SANDBOX_CPF_NOT_ALLOWED, SANDBOX_MESSAGE, SANDBOX_NAME_NOT_ALLOWED, SANDBOX_IGNORED_FIELDS, sandboxNameAllowed, sandboxOrderInput } from './partnerSandbox.ts'
 import { referenciaValida } from './parceiroAcesso.ts'
 import { consumirLimites, mensagemLimite, type CtxApi } from './apiProtecao.ts'
 
@@ -30,7 +30,8 @@ export async function atenderHomologacao(req: Request, db: Db, companyId: string
   try { raw = JSON.parse(read.texto) } catch { return error('INVALID_JSON', 'JSON inválido.', 400) }
   const cleaned = limparCorpo(raw)
   if (!cleaned.ok || !cleaned.valor || typeof cleaned.valor !== 'object' || Array.isArray(cleaned.valor)) return error('VALIDATION_ERROR', 'Estrutura inválida.', 422)
-  const body = cleaned.valor as Record<string, any>
+  const body = sandboxOrderInput(cleaned.valor as Record<string, any>)
+  if (!sandboxNameAllowed(true, body.paciente.nome)) return error(SANDBOX_NAME_NOT_ALLOWED, 'Na homologação, paciente.nome deve começar com "Paciente Fictício".', 422)
   const invalid = validarCampos(body)
   if (invalid) return json({ success: false, ...invalid }, invalid.status)
   const protocol = lerProtocolo(body)
@@ -60,9 +61,9 @@ export async function atenderHomologacao(req: Request, db: Db, companyId: string
   if ((count || 0) >= 2000) return error('QUEUE_FULL', 'Fila de homologação cheia; consulte os testes existentes.', 429)
   const resolved = codes.map(code => ({ codigo: code, nome: (catalog || []).find((e: any) => e.codigo === code)?.nome, status: 'RECEBIDO' }))
   // Ignore every identity/contact/clinical field supplied by the caller. Keep only synthetic fields.
-  const payload = { paciente: { nome: allowed.rotulo, cpf, data_nascimento: '2000-01-01' }, exames: codes.map(codigo => ({ codigo })), _resolved: { exams: resolved } }
+  const payload = { paciente: { nome: 'Paciente Fictício de Homologação', cpf, data_nascimento: '2000-01-01' }, exames: codes.map(codigo => ({ codigo })), _resolved: { exams: resolved } }
   const { data: queued, error: insertError } = await db.from('partner_sandbox_orders').insert({ company_id: companyId, partner_id: partnerId, client_id: clientId, protocolo_parceiro: protocol.valor, payload }).select('id').single()
   if (insertError?.code === '23505') { const concurrent = await duplicate(); if (concurrent) return concurrent }
   if (insertError || !queued) return error('INTERNAL_ERROR', 'Não foi possível registrar a homologação.', 500)
-  return json({ success: true, ambiente: 'homologacao', pedido_id: queued.id, protocolo_parceiro: protocol.valor, status: 'RECEBIDO', message: 'Pedido fictício recebido na homologação. Nenhum atendimento real será criado.', exames: resolved }, 202)
+  return json({ success: true, ambiente: 'homologacao', pedido_id: queued.id, protocolo_parceiro: protocol.valor, status: 'RECEBIDO', message: 'Pedido fictício recebido na homologação. Dados de contato, RG, endereço, médico e convênio foram ignorados. Nenhum atendimento real será criado.', campos_ignorados: SANDBOX_IGNORED_FIELDS, exames: resolved }, 202)
 }

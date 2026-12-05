@@ -1,7 +1,7 @@
 import { LIMITES_PEDIDO } from '../../supabase/functions/_shared/pedidoParceiroValidacao'
-import { SANDBOX_CPF_NOT_ALLOWED } from '../../supabase/functions/_shared/partnerSandbox'
+import { SANDBOX_CPF_NOT_ALLOWED, SANDBOX_NAME_NOT_ALLOWED, SANDBOX_IGNORED_FIELDS } from '../../supabase/functions/_shared/partnerSandbox'
 
-export const PARTNER_GUIDE_VERSION = '5.2'
+export const PARTNER_GUIDE_VERSION = '5.3'
 export const PARTNER_GUIDE_UPDATED_AT = '2026-12-05'
 
 export interface PartnerApiLimit {
@@ -12,6 +12,7 @@ export interface PartnerApiLimit {
 
 export interface PartnerApiDocumentationConfig {
   baseUrl: string
+  companyName?: string
   exigirProtocolo: boolean
   exigirNascimento: boolean
   limites: Record<string, PartnerApiLimit>
@@ -36,6 +37,7 @@ export const PARTNER_API_ERRORS: PartnerApiErrorDoc[] = [
   { http: '422', codigo: 'VALIDATION_ERROR', significado: 'Formato, tamanho, data ou valor fora da regra.', acao: 'Corrija somente o campo indicado; o valor enviado não é ecoado.' },
   { http: '422', codigo: 'INVALID_CPF', significado: 'CPF inexistente pelos dígitos verificadores.', acao: 'Confira os 11 dígitos do CPF antes de reenviar.' },
   { http: '422', codigo: SANDBOX_CPF_NOT_ALLOWED, significado: 'CPF fora da lista autorizada da homologação.', acao: 'Use um CPF de teste listado no guia do parceiro e somente dados fictícios. Não se aplica à produção.' },
+  { http: '422', codigo: SANDBOX_NAME_NOT_ALLOWED, significado: 'Nome fora do padrão fictício da homologação.', acao: 'Envie paciente.nome começando com "Paciente Fictício". Não se aplica à produção.' },
   { http: '422', codigo: 'INVALID_PROTOCOL', significado: 'protocolo_parceiro fora do formato aceito.', acao: 'Use 1 a 64 letras, números, hífen, underline ou ponto.' },
   { http: '400', codigo: 'INVALID_REFERENCE', significado: 'Protocolo da consulta de status fora do formato aceito.', acao: 'Consulte pelo protocolo_parceiro original, usando somente os caracteres permitidos.' },
   { http: '400', codigo: 'INVALID_JSON', significado: 'O corpo não contém um JSON válido.', acao: 'Revise a serialização e o cabeçalho Content-Type: application/json.' },
@@ -45,7 +47,6 @@ export const PARTNER_API_ERRORS: PartnerApiErrorDoc[] = [
   { http: '409', codigo: 'DUPLICATE_ORDER', significado: 'O protocolo_parceiro já foi recebido para este parceiro.', acao: 'Trate como reenvio idempotente usando pedido_id e situacao; não crie outro protocolo para o mesmo pedido.' },
   { http: '413', codigo: 'PAYLOAD_TOO_LARGE', significado: 'O corpo excede o tamanho máximo, medido pelos bytes recebidos.', acao: 'Reduza o JSON e reenvie com um protocolo único se o pedido não tiver sido aceito.' },
   { http: '429', codigo: 'RATE_LIMITED', significado: 'Limite temporário de chamadas ou bloqueio por tentativas inválidas.', acao: 'Respeite o cabeçalho Retry-After e o campo retry_after antes de tentar novamente.' },
-  { http: '429', codigo: 'LOCKED', significado: 'Código interno do bloqueio temporário por tentativas inválidas; a resposta pública usa RATE_LIMITED.', acao: 'Aguarde o Retry-After e revise as credenciais; não faça novas tentativas durante o bloqueio.' },
   { http: '429', codigo: 'QUEUE_FULL', significado: 'A fila de pedidos aguardando autorização atingiu o teto.', acao: 'Aguarde o laboratório processar a fila; consulte os pedidos já enviados pelo protocolo.' },
   { http: '404', codigo: 'ORDER_NOT_FOUND', significado: 'Protocolo inexistente ou pertencente a outro parceiro.', acao: 'Confira o protocolo_parceiro e a credencial usada; a resposta é propositalmente igual nos dois casos.' },
   { http: '200', codigo: 'ORDER_NOT_PROCESSED', significado: 'Pedido recebido, mas não processado; aparece dentro de erro na consulta.', acao: 'Contate o laboratório e informe o protocolo_parceiro.' },
@@ -91,14 +92,14 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
     'A restrição é por empresa e somente para a API de parceiros. Desligado ou lista vazia não restringe o acesso; Monitorar apenas registra as chamadas fora da lista.',
     'Em Bloquear, pedidos e catálogo recusam IPs fora da lista com HTTP 403 IP_NOT_ALLOWED; em /oauth-token a recusa é HTTP 401 invalid_client, igual à de credenciais inválidas.',
     'Solicite ao laboratório a inclusão dos IPs públicos do hospital e da equipe de integração, com um rótulo para cada origem. Contato: comercial@inovacodigoia.com.br · (84) 9450-5536.',
-    'A lista aceita IPv4, IPv6 e faixas CIDR públicas. Login, VPN, API Key legada e servidores de equipamentos não são afetados.',
-    'Os tokens de parceiros são assinados por empresa e não podem ser usados em outra empresa. Tokens atuais com assinatura global só são aceitos durante a janela de transição de 2 horas; depois, solicite um token novo.',
+    'A lista aceita IPv4, IPv6 e faixas CIDR públicas. A restrição vale somente para a API de parceiros.',
+    'As credenciais de parceiros são vinculadas à empresa e não podem ser usadas para acessar outra empresa.',
   ]
   const identificacaoEmpresa = [
-    'O ID da empresa (company_id) identifica o laboratório responsável pela integração; não é o client_id, o ID do parceiro nem o protocolo do pedido.',
-    'Não envie company_id no corpo, na URL ou em um cabeçalho para escolher a empresa. Em /oauth-token, informe grant_type, client_id e client_secret; scope é opcional.',
-    'O servidor identifica a empresa pelo cadastro da credencial e inclui company_id no token assinado. A resposta OAuth apresenta access_token, token_type, expires_in e scope; não retorna company_id como campo separado.',
-    'Nas chamadas de pedidos, status e catálogo, use Authorization: Bearer {token}. O servidor confere novamente a credencial e o vínculo com a empresa; um ID informado na requisição não troca esse vínculo.',
+    'A empresa responsável pela integração é identificada pelas credenciais fornecidas pelo laboratório.',
+    'Não envie um identificador de empresa no corpo, na URL ou em um cabeçalho para escolher o laboratório. Em /oauth-token, informe grant_type, client_id e client_secret; scope é opcional.',
+    'O servidor identifica a empresa pelo cadastro da credencial. A resposta OAuth apresenta access_token, token_type, expires_in e scope.',
+    'Nas chamadas de pedidos, status e catálogo, use Authorization: Bearer {token}. O servidor confere novamente a credencial e o vínculo com a empresa; um identificador informado na requisição não troca esse vínculo.',
     'Para integrar com outro laboratório, obtenha as credenciais autorizadas dessa empresa. Homologação e produção usam credenciais próprias e não intercambiáveis.',
     'Cada empresa pode ter homologação ativada pelo Super Admin, independente da produção. Use as credenciais de teste para acessar catálogo e fila exclusivos da homologação; elas nunca criam atendimento clínico.',
   ]
@@ -119,6 +120,7 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
   const createResponseExample = JSON.stringify({
     success: true,
     ...(config.sandbox ? { ambiente: 'homologacao' } : {}),
+    ...(config.sandbox ? { campos_ignorados: SANDBOX_IGNORED_FIELDS } : {}),
     pedido_id: 'b0f1c8e2-0000-4000-8000-000000000001',
     protocolo_parceiro: protocolo,
     status: 'RECEBIDO',
@@ -205,8 +207,8 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
     `E-mail: até ${LIMITES_PEDIDO.email} caracteres; telefone: ${LIMITES_PEDIDO.telefoneMin} a ${LIMITES_PEDIDO.telefoneMax} dígitos; protocolo: 1 a 64 caracteres.`,
     `POST de pedidos: ${limite(config, 'partner_post_parceiro', 120)}/${windowText(config, 'partner_post_parceiro')} por parceiro e ${limite(config, 'partner_post_empresa', 600)}/${windowText(config, 'partner_post_empresa')} por empresa.`,
     `Consulta de status: ${limite(config, 'partner_get_parceiro', 120)}/${windowText(config, 'partner_get_parceiro')} por parceiro; catálogo de exames: ${limite(config, 'list_exams_parceiro', 30)}/${windowText(config, 'list_exams_parceiro')} por parceiro.`,
-    `Token: ${limite(config, 'oauth_client_sucesso', 30)} emissões/${windowText(config, 'oauth_client_sucesso')} por client_id; tentativas inválidas: ${limite(config, 'oauth_ip', 30)}/${windowText(config, 'oauth_ip')} por IP.`,
-    `Bloqueio por par: ${limite(config, 'oauth_falhas_par', 5)} falhas do mesmo client_id+IP em ${formatPartnerDuration(config.limites.oauth_falhas_par?.janela_segundos || 900)} bloqueiam por ${formatPartnerDuration(config.limites.oauth_falhas_par?.bloqueio_segundos || 900)}. Bloqueio por IP: ${limite(config, 'oauth_falhas_ip', 20)} falhas em ${formatPartnerDuration(config.limites.oauth_falhas_ip?.janela_segundos || 900)} bloqueiam por ${formatPartnerDuration(config.limites.oauth_falhas_ip?.bloqueio_segundos || 900)}.`,
+    `Token: ${limite(config, 'oauth_client_sucesso', 30)} emissões/${windowText(config, 'oauth_client_sucesso')} por client_id.`,
+    'Bloqueio temporário após tentativas inválidas repetidas, com Retry-After.',
     `Fila aguardando autorização: ${limite(config, 'fila_pendentes_parceiro', 500)} pedidos por parceiro e ${limite(config, 'fila_pendentes_empresa', 2000).toLocaleString('pt-BR')} por empresa.`,
   ]
 
@@ -230,6 +232,11 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
     campos,
     restricaoIp,
     identificacaoEmpresa,
+    regrasHomologacao: [
+      'paciente.nome deve começar com "Paciente Fictício"; outro nome responde 422 SANDBOX_NAME_NOT_ALLOWED. Use somente os CPFs autorizados.',
+      'Telefone, e-mail, RG, endereço, médico solicitante e convênio recebidos são descartados antes da validação e não são gravados. A resposta 202 informa campos_ignorados; não devolve os valores enviados.',
+      'A identificação gravada é fictícia e gerada pelo servidor. Os pedidos ficam somente na fila de homologação; não criam pacientes, atendimentos ou efeitos clínicos.',
+    ],
     exigirProtocolo: config.exigirProtocolo,
     exigirNascimento: config.exigirNascimento,
     boasPraticas: [

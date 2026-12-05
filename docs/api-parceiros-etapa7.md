@@ -8,14 +8,14 @@
 2. Na conta da empresa, Parceiros → **Homologação**: cadastrar os CPFs fictícios padrão e atualizar códigos/nomes do catálogo da própria empresa. Não copia pacientes, resultados ou parâmetros clínicos.
 3. Selecionar parceiro ativo e ligar **Autorizado somente na homologação**. Isso não autoriza produção.
 4. Gerar credencial de homologação; copiar o segredo uma única vez. A regeneração revoga somente a credencial de teste anterior.
-5. Gerar guia personalizado de homologação, com ID da empresa, credencial de teste, códigos/nomes e CPFs permitidos.
+5. Gerar guia personalizado de homologação, com nome da empresa, credencial de teste, códigos/nomes e CPFs permitidos; sem identificador interno.
 6. Executar teste completo: OAuth 200, catálogo 200, POST fictício 202, leitura GET 200, reenvio 409 e CPF fora da lista 422. Resultado seguro é salvo no histórico de 30 dias da tela; não há aprovação automática para produção.
 7. Parceiro externo também deve testar a própria conexão/IP conforme o guia. O botão faz chamadas pelo servidor da API, não certifica a rede externa do parceiro.
 
 ## Isolamento atual
 - `partner_sandbox_enabled` ativa homologação por empresa; `integration_oauth_clients.is_sandbox` decide o ambiente da credencial revalidada a cada chamada.
 - Catálogo: `partner_sandbox_catalogo`; fila: `partner_sandbox_orders`; verificações: `partner_sandbox_runs`. Nenhuma delas cria atendimento ou dispara módulos clínicos.
-- POST guarda apenas CPF permitido, identificação fictícia cadastrada e exames; campos pessoais, contatos e informações clínicas recebidos são descartados.
+- POST exige nome começando com "Paciente Fictício" (422 SANDBOX_NAME_NOT_ALLOWED), guarda apenas CPF permitido, identificação fictícia gerada pelo servidor e exames; contatos, RG, endereço, médico, convênio e informações clínicas recebidos são descartados antes da validação. O 202 informa campos_ignorados sem ecoar valores.
 - Autorização de homologação é independente (`sandbox_authorized`), com controle administrativo no servidor e auditoria.
 - Equipamentos mantêm autenticação original. Credenciais de teste não acessam pedidos clínicos, resultados ou gráficos de equipamentos.
 - A guarda antiga `companies.is_sandbox` permanece apenas na empresa dedicada `teste`; não deve ser usada para ativar homologação em empresas reais.
