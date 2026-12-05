@@ -2,11 +2,12 @@
 
 ## API de Parceiros — Etapa 6A
 
-- [ ] Criar lista de IPs e modos por empresa, auditoria e tela exclusiva do Super Admin.
-- [ ] Aplicar IP e assinatura derivada somente a parceiros, preservando equipamentos e API Key.
-- [ ] Corrigir guia 5.1 e /docs: erros, obrigatoriedades e intervalos configurados.
-- [ ] Testar isolamento, validações, transição e reversão sem sessões de usuários.
-- [ ] Publicar nesta tarefa após testes, autorizado em 05/12 às 13:42 BRT; todas as restrições desligadas.
+- [x] Criar lista de IPs e modos por empresa, auditoria e tela exclusiva do Super Admin.
+- [x] Aplicar IP e assinatura derivada somente a parceiros, preservando equipamentos e API Key.
+- [x] Corrigir guia 5.1 e /docs: erros, obrigatoriedades e intervalos configurados.
+- [x] 111 testes passaram: isolamento, validações, transição, cadastro na tela e reversão, sem sessões de usuários.
+- [x] API publicada em 05/12 às 13:52 BRT e publicação do site solicitada; zero empresas bloqueadas e zero IPs cadastrados.
+- [ ] Conferência com login real e parceiro externo: exige nova autorização explícita para sessão/credencial de teste; nenhuma foi criada.
 
 ## Material do Catálogo de Exames
 

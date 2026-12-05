@@ -33,4 +33,6 @@ Não foi criada sessão de usuário, não foram usadas contas de produção nem 
 
 ## Publicação
 
-Autorizada pelo usuário em 05/12/2026 às 13:42 BRT para esta tarefa. Horários finais e prazo da janela serão registrados após a publicação. Publicar os verificadores antes do emissor; a janela permanece aberta na troca. Site e funções são publicações separadas.
+Autorizada pelo usuário em 05/12/2026 às 13:42 BRT. Verificadores publicados antes do emissor. A publicação da API foi concluída e o prazo final registrado às **16:52:18 UTC (13:52:18 BRT)**; a transição de parceiros termina às **18:52:18 UTC (15:52:18 BRT)** de 05/12/2026. O banco confirmou zero empresas com restrição e zero IPs cadastrados.
+
+A publicação do site foi solicitada às 13:52 BRT; a plataforma a enfileirou, portanto seu término não foi confirmado nesta tarefa. Chamadas externas sem credenciais a OAuth, pedidos e catálogo retornaram 401 esperado, sem token de usuário injetado. Compilação da prévia sem erros. O fluxo com usuário real e parceiro autorizado permanece pendente de nova autorização explícita para teste, sem usar contas de produção.
