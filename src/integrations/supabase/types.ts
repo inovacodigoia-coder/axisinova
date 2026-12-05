@@ -3857,6 +3857,7 @@ export type Database = {
           inovachat_habilitado_em: string | null
           inovachat_habilitado_por: string | null
           inovachat_retencao_meses: number
+          is_sandbox: boolean
           logradouro: string | null
           max_acompanhantes: number
           medicos_ativos: number | null
@@ -3920,6 +3921,7 @@ export type Database = {
           inovachat_habilitado_em?: string | null
           inovachat_habilitado_por?: string | null
           inovachat_retencao_meses?: number
+          is_sandbox?: boolean
           logradouro?: string | null
           max_acompanhantes?: number
           medicos_ativos?: number | null
@@ -3982,6 +3984,7 @@ export type Database = {
           inovachat_habilitado_em?: string | null
           inovachat_habilitado_por?: string | null
           inovachat_retencao_meses?: number
+          is_sandbox?: boolean
           logradouro?: string | null
           max_acompanhantes?: number
           medicos_ativos?: number | null
@@ -8969,6 +8972,78 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "api_partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_sandbox_auditoria: {
+        Row: {
+          acao: string
+          antes: Json | null
+          company_id: string
+          created_at: string
+          depois: Json | null
+          id: string
+          usuario_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          antes?: Json | null
+          company_id: string
+          created_at?: string
+          depois?: Json | null
+          id?: string
+          usuario_id?: string | null
+        }
+        Update: {
+          acao?: string
+          antes?: Json | null
+          company_id?: string
+          created_at?: string
+          depois?: Json | null
+          id?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_sandbox_auditoria_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_sandbox_cpfs: {
+        Row: {
+          ativo: boolean
+          company_id: string
+          cpf: string
+          created_at: string
+          rotulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          company_id: string
+          cpf: string
+          created_at?: string
+          rotulo: string
+        }
+        Update: {
+          ativo?: boolean
+          company_id?: string
+          cpf?: string
+          created_at?: string
+          rotulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_sandbox_cpfs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -15773,6 +15848,33 @@ export type Database = {
       partner_api_token_transicao: {
         Args: { _iniciar: boolean }
         Returns: string
+      }
+      partner_sandbox_catalogo_copiar: {
+        Args: { _origem_id: string; _sandbox_id: string }
+        Returns: number
+      }
+      partner_sandbox_configurar: {
+        Args: { _ativo: boolean; _company_id: string }
+        Returns: undefined
+      }
+      partner_sandbox_contexto: {
+        Args: { _company_id: string; _cpf?: string }
+        Returns: Json
+      }
+      partner_sandbox_cpf_salvar: {
+        Args: {
+          _ativo?: boolean
+          _company_id: string
+          _cpf: string
+          _rotulo: string
+        }
+        Returns: undefined
+      }
+      partner_sandbox_cpf_valido: { Args: { _cpf: string }; Returns: boolean }
+      partner_sandbox_guia: { Args: { _company_id: string }; Returns: Json }
+      partner_sandbox_url_salvar: {
+        Args: { _base_url: string; _company_id: string }
+        Returns: undefined
       }
       perm_modulo: { Args: { _acao: string; _mod: string }; Returns: boolean }
       pharmacy_dispense: {

@@ -4,7 +4,8 @@ import { toast } from 'sonner'
 import { supabase } from '@/integrations/supabase/client'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
-import { generatePartnerIntegrationGuide, canGeneratePartnerGuide } from '@/lib/partnerIntegrationGuide'
+import { canGeneratePartnerGuide } from '@/lib/partnerIntegrationGuide'
+import { generatePartnerGuideForEnvironment } from '@/lib/partnerSandboxConfig'
 import { buildPartnerExamCatalog, type PartnerCatalogExam } from '@/lib/partnerExamCatalog'
 import { restorePartner } from '@/stores/apiPartnersStore'
 import type { ApiPartner, ApiPartnerCredential, ApiPartnerType } from '@/types/api-partners.types'
@@ -97,10 +98,10 @@ export function CompanyPartnersPanel({ companyId }: { companyId: string }) {
       return
     }
     try {
-      await generatePartnerIntegrationGuide(partner, catalog)
+      await generatePartnerGuideForEnvironment(partner, catalog)
       toast.success('Guia de integração gerado.')
-    } catch {
-      toast.error('Não foi possível ler a configuração atual da API. Tente novamente.')
+    } catch (e) {
+      toast.error(e instanceof Error && e.message.includes('CPF') ? e.message : 'Não foi possível ler a configuração atual da API. Tente novamente.')
     }
   }
 

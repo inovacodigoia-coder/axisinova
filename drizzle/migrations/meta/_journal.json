@@ -1618,6 +1618,13 @@
       "when": 1796489264868,
       "tag": "0230_api_parceiros_credencial_filtro_empresa",
       "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1796494642283,
+      "tag": "0231_etapa7_partner_sandbox",
+      "breakpoints": true
     }
   ]
 }

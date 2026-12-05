@@ -11,6 +11,10 @@ import { supabase } from '@/integrations/supabase/client'
 import { usePartnerApiEntitlement, setPartnerApiEntitlement } from '@/stores/partnerApiEntitlementStore'
 import { CompanyEquipmentsTab } from '@/components/superadmin/CompanyEquipmentsTab'
 import { CompanyPartnerIpPanel } from '@/components/superadmin/CompanyPartnerIpPanel'
+import { CompanySandboxPanel } from '@/components/superadmin/CompanySandboxPanel'
+
+// Origem do catálogo de homologação escolhida pelo usuário (somente códigos e nomes).
+const LABSAUDE_CATALOGO_ID = '7858af33-878e-40c4-9305-e912cc6655c3'
 import { CompanyPartnersPanel } from '@/components/superadmin/CompanyPartnersPanel'
 import { CompanyWhatsappPanel } from '@/components/superadmin/CompanyWhatsappPanel'
 import { CompanyInovachatPanel } from '@/components/superadmin/CompanyInovachatPanel'
@@ -438,6 +442,7 @@ export default function CompanyDetailPage() {
               )}
 
               {companyId && <CompanyPartnerIpPanel companyId={companyId} />}
+              {companyId && <CompanySandboxPanel companyId={companyId} catalogSourceId={LABSAUDE_CATALOGO_ID} catalogSourceName="LabSaúde" />}
 
               <ApoioEntitlementToggle companyId={companyId || ''} />
 

@@ -16,7 +16,8 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { generatePartnerIntegrationGuide, canGeneratePartnerGuide } from '@/lib/partnerIntegrationGuide'
+import { canGeneratePartnerGuide } from '@/lib/partnerIntegrationGuide'
+import { generatePartnerGuideForEnvironment } from '@/lib/partnerSandboxConfig'
 import { buildPartnerExamCatalog, PARTNER_CODE_WARNING } from '@/lib/partnerExamCatalog'
 import { useRegisters } from '@/context/RegistersContext'
 import { usePartnerApiEntitlement } from '@/stores/partnerApiEntitlementStore'
@@ -364,11 +365,11 @@ export default function PartnerDetailPage() {
             <Button
               onClick={async () => {
                 try {
-                  await generatePartnerIntegrationGuide(partner, guideCatalog)
+                  await generatePartnerGuideForEnvironment(partner, guideCatalog)
                   setGuidePreviewOpen(false)
                   toast.success('Guia de integração gerado')
-                } catch {
-                  toast.error('Não foi possível ler a configuração atual da API. Tente novamente.')
+                } catch (e) {
+                  toast.error(e instanceof Error && e.message.includes('CPF') ? e.message : 'Não foi possível ler a configuração atual da API. Tente novamente.')
                 }
               }}
             >
