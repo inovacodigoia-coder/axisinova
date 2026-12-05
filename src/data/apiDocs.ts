@@ -66,6 +66,15 @@ const DEFAULT_PARTNER_DOCUMENTATION = buildPartnerApiDocumentation({
 
 export const API_GROUPS: ApiGroup[] = [
   {
+    tag: 'homologacao-parceiros',
+    description: 'Etapa 7 em preparação: catálogo fictício e CPFs permitidos, sem criação de pacientes ou atendimentos. Implantação depende do horário autorizado.',
+    endpoints: ['partner_sandbox_configurar', 'partner_sandbox_cpf_salvar', 'partner_sandbox_catalogo_copiar', 'partner_sandbox_url_salvar', 'partner_sandbox_guia'].map(name => ({
+      id: `rpc-${name}`, method: 'POST' as const, path: `/rpc/${name}`, summary: name,
+      scope: 'system' as const, auth: name === 'partner_sandbox_guia' ? 'Login da própria empresa ou Super Admin' : 'Login de Super Admin',
+      description: 'Preparado, ainda não aplicado: isolamento por empresa e auditoria. Credenciais de teste não são aceitas na produção.',
+    })),
+  },
+  {
     tag: 'seguranca-parceiros',
     description: 'Lista de IPs e transição de tokens. Somente Super Admin; regras checadas no banco.',
     endpoints: [

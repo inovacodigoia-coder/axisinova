@@ -128,6 +128,11 @@ export async function generatePartnerIntegrationGuide(
   doc.setFontSize(9).text(`Versão ${content.versao} · conteúdo atualizado em ${content.atualizadoEm}`, M, 136)
   doc.text('Documento gerado automaticamente para o parceiro identificado abaixo.', M, 154)
   y = 230
+  if (config.sandbox) {
+    doc.setFont('helvetica', 'bold').setFontSize(11).setTextColor(...PURPLE)
+    doc.text('AMBIENTE DE HOMOLOGAÇÃO — SOMENTE DADOS FICTÍCIOS', M, y)
+    y += 28
+  }
   doc.setFont('helvetica', 'bold').setFontSize(16).setTextColor(...SLATE).text(partner.name, M, y); y += 25
   doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...TEXT)
   doc.text(`Documento: ${partner.document}`, M, y); y += 17
@@ -137,8 +142,8 @@ export async function generatePartnerIntegrationGuide(
   newPage()
 
   h1('1. Visão geral e fluxo')
-  p('O parceiro envia pedidos com paciente e exames em JSON. O Axis Inova valida tudo e coloca o pedido na fila Pedidos Recebidos. Paciente e atendimento só são criados depois da autorização da equipe do laboratório.')
-  bullets(['Obter token OAuth2.', 'Enviar POST com protocolo único, paciente e exames.', 'Guardar o protocolo_parceiro e consultar o andamento por ele.', 'Aguardar autorização interna enquanto o status for AGUARDANDO_AUTORIZACAO.'])
+  p(config.sandbox ? 'O parceiro envia pedidos fictícios para validar a integração. Os pedidos permanecem na fila de homologação e não criam pacientes ou atendimentos clínicos, nem alimentam o laboratório de apoio.' : 'O parceiro envia pedidos com paciente e exames em JSON. O Axis Inova valida tudo e coloca o pedido na fila Pedidos Recebidos. Paciente e atendimento só são criados depois da autorização da equipe do laboratório.')
+  bullets(['Obter token OAuth2.', 'Enviar POST com protocolo único, paciente e exames.', 'Guardar o protocolo_parceiro e consultar o andamento por ele.', config.sandbox ? 'Pedidos ficam somente na homologação, sem atendimento clínico.' : 'Aguardar autorização interna enquanto o status for AGUARDANDO_AUTORIZACAO.'])
 
   h1('2. Autenticação OAuth2')
   h2('POST — URL completa')
@@ -171,7 +176,8 @@ export async function generatePartnerIntegrationGuide(
   p('Não reenvie o pedido. Aguarde a equipe autorizar; o protocolo interno permanece null.')
   code(exemplo(content.statusPendingExample))
   h2('Depois da liberação')
-  code(exemplo(content.statusReleasedExample))
+  if (config.sandbox) p('A homologação não libera atendimento real. O protocolo interno permanece vazio.')
+  else code(exemplo(content.statusReleasedExample))
   p('Referência inválida responde 400 INVALID_REFERENCE. Protocolo inexistente ou de outro parceiro responde 404 ORDER_NOT_FOUND.')
 
   h1('5. Lista de exames')
@@ -180,7 +186,7 @@ export async function generatePartnerIntegrationGuide(
   code(content.examListResponseExample)
 
   h1('6. Erros e o que fazer')
-  table(['HTTP', 'Código', 'Significado', 'Ação'], content.errors.map(e => [e.http, e.codigo, e.significado, e.acao]), [9, 22, 34, 35])
+  table(['HTTP', 'Código', 'Significado', 'Ação'], content.errors.filter(e => config.sandbox || e.codigo !== 'SANDBOX_CPF_NOT_ALLOWED').map(e => [e.http, e.codigo, e.significado, e.acao]), config.sandbox ? [9, 30, 31, 30] : [9, 22, 34, 35])
   h2('Exemplos atuais')
   code(content.errorExamples.examNotFound)
   code(content.errorExamples.duplicateExam)
@@ -201,6 +207,11 @@ export async function generatePartnerIntegrationGuide(
 
   h1('10. Boas práticas e suporte')
   bullets(content.boasPraticas)
+  if (config.sandbox) {
+    h1('11. CPFs autorizados para homologação')
+    p('Use somente os CPFs abaixo e nomes, datas e demais informações fictícias. Os dígitos verificadores válidos não garantem que um número não pertença a uma pessoa real. Nunca envie dados reais de paciente.')
+    table(['Paciente fictício', 'CPF de teste'], config.sandbox.cpfs.map((cpf, i) => [String(i + 1).padStart(2, '0'), cpf]), [35, 65])
+  }
   footer()
   if (options.salvar !== false) doc.save(`Guia-Integracao-API-${slug(partner.name)}.pdf`)
   return doc

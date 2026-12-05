@@ -16,6 +16,7 @@ import {
 } from '../_shared/apiProtecao.ts'
 
 import type { Db } from '../_shared/parceiroAcesso.ts'
+import { sandboxCredentialMatches } from '../_shared/partnerSandbox.ts'
 
 export function oauthTokenHandler(supabase: Db & { rpc: (fn: string, args: Record<string, unknown>) => any }, corsHeaders: Record<string, string>) {
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
@@ -126,6 +127,9 @@ return async (req: Request): Promise<Response> => {
 
     // ---- 2b. Parceiro vinculado: ativo, autorizado e módulo liberado; senão, sem token ----
     const acesso = await avaliarCliente(supabase, client)
+    if (acesso.ok && !sandboxCredentialMatches({ sandbox: acesso.isSandbox === true, partner: !!acesso.partnerId, clientId, clientSecret })) {
+      return await finalizar(json(INVALID_CLIENT_BODY, 401), 'falha_credencial')
+    }
     if (acesso.ok === false) {
       return await finalizar(acesso.code === 'PARTNER_NOT_AUTHORIZED'
         ? oauthError('PARTNER_NOT_AUTHORIZED', acesso.message, 403)

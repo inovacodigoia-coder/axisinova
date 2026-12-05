@@ -5,6 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { authenticateIntegration } from '../_shared/integrationAuth.ts'
+import { SANDBOX_CPF_NOT_ALLOWED, SANDBOX_MESSAGE } from '../_shared/partnerSandbox.ts'
 import { consultarPedidoParceiro, statusLabel } from '../_shared/parceiroAcesso.ts'
 import {
   codigoDeErro, consumirLimites, emSegundoPlano, gravarLog, linhaDeLog, mensagemFilaCheia, mensagemLimite, novoContexto,
@@ -243,6 +244,13 @@ async function createOrder(
   if (!isValidCpf(cpfDigits)) {
     return err('INVALID_CPF', 'CPF inválido', 422, { protocolo_parceiro: protocoloParceiro })
   }
+  const { data: sandboxContext, error: sandboxError } = await supabase.rpc('partner_sandbox_contexto', { _company_id: companyId, _cpf: cpfDigits })
+  // Fail closed: never accept a sandbox patient when the environment cannot be checked.
+  if (sandboxError || !sandboxContext) return err('INTERNAL_ERROR', 'Não foi possível conferir o ambiente do pedido', 500)
+  const sandbox = sandboxContext.is_sandbox === true
+  if (sandbox && sandboxContext.cpf_permitido !== true) {
+    return err(SANDBOX_CPF_NOT_ALLOWED, SANDBOX_MESSAGE, 422, { campo: 'paciente.cpf' })
+  }
 
   const nascimento = paciente?.data_nascimento ?? paciente?.birthDate
   if (configuracao.exigirNascimento && (nascimento === undefined || nascimento === null || String(nascimento).trim() === '')) {
@@ -335,7 +343,7 @@ async function createOrder(
   try {
     // ---- paciente: apenas verificamos se já existe (NÃO cadastramos aqui) ----
     let patientExisted = false
-    if (cpfDigits) {
+    if (cpfDigits && !sandbox) {
       const { data: found } = await supabase
         .from('patients')
         .select('id')
@@ -452,7 +460,7 @@ async function createOrder(
       pedido_id: queued.id,
       protocolo_parceiro: protocoloParceiro,
       status: 'RECEBIDO',
-      message: 'Pedido recebido e aguardando autorização. O atendimento só é criado após liberação pela equipe do laboratório.',
+      message: sandbox ? 'Pedido fictício recebido na homologação. Nenhum atendimento real será criado.' : 'Pedido recebido e aguardando autorização. O atendimento só é criado após liberação pela equipe do laboratório.',
       paciente: { nome, cpf: formatCpf(cpfDigits), cadastrado: patientExisted },
       exames: matched.map((e) => ({
         codigo: String(e.internal_code ?? '').toUpperCase(),

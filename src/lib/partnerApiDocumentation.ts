@@ -1,4 +1,5 @@
 import { LIMITES_PEDIDO } from '../../supabase/functions/_shared/pedidoParceiroValidacao'
+import { SANDBOX_CPF_NOT_ALLOWED } from '../../supabase/functions/_shared/partnerSandbox'
 
 export const PARTNER_GUIDE_VERSION = '5.1'
 export const PARTNER_GUIDE_UPDATED_AT = '2026-12-05'
@@ -14,6 +15,7 @@ export interface PartnerApiDocumentationConfig {
   exigirProtocolo: boolean
   exigirNascimento: boolean
   limites: Record<string, PartnerApiLimit>
+  sandbox?: { cpfs: string[]; baseUrl?: string }
 }
 
 export interface PartnerApiErrorDoc {
@@ -33,6 +35,7 @@ export const PARTNER_API_ERRORS: PartnerApiErrorDoc[] = [
   { http: '400 ou 422', codigo: 'MISSING_FIELD', significado: 'Campo obrigatório ausente; protocolo e nascimento respondem 422.', acao: 'Envie o campo indicado em campo e na mensagem.' },
   { http: '422', codigo: 'VALIDATION_ERROR', significado: 'Formato, tamanho, data ou valor fora da regra.', acao: 'Corrija somente o campo indicado; o valor enviado não é ecoado.' },
   { http: '422', codigo: 'INVALID_CPF', significado: 'CPF inexistente pelos dígitos verificadores.', acao: 'Confira os 11 dígitos do CPF antes de reenviar.' },
+  { http: '422', codigo: SANDBOX_CPF_NOT_ALLOWED, significado: 'CPF fora da lista autorizada da homologação.', acao: 'Use um CPF de teste listado no guia do parceiro e somente dados fictícios. Não se aplica à produção.' },
   { http: '422', codigo: 'INVALID_PROTOCOL', significado: 'protocolo_parceiro fora do formato aceito.', acao: 'Use 1 a 64 letras, números, hífen, underline ou ponto.' },
   { http: '400', codigo: 'INVALID_REFERENCE', significado: 'Protocolo da consulta de status fora do formato aceito.', acao: 'Consulte pelo protocolo_parceiro original, usando somente os caracteres permitidos.' },
   { http: '400', codigo: 'INVALID_JSON', significado: 'O corpo não contém um JSON válido.', acao: 'Revise a serialização e o cabeçalho Content-Type: application/json.' },
@@ -75,7 +78,7 @@ export function partnerFunctionsBase(baseUrl: string) {
 
 /** Conteúdo compartilhado pelo gerador do PDF e pela página /docs. */
 export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConfig) {
-  const functionsBase = partnerFunctionsBase(config.baseUrl)
+  const functionsBase = partnerFunctionsBase(config.sandbox?.baseUrl || config.baseUrl)
   const tokenUrl = `${functionsBase}/oauth-token`
   const ordersUrl = `${functionsBase}/partner-orders`
   const examsUrl = `${functionsBase}/list-exams-for-integration`
@@ -95,11 +98,11 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
   const createRequestExample = JSON.stringify({
     protocolo_parceiro: protocolo,
     paciente: {
-      nome: 'Maria Aparecida Souza',
-      cpf: '123.456.789-09',
+      nome: config.sandbox ? 'Paciente Fictício 01' : 'Maria Aparecida Souza',
+      cpf: config.sandbox?.cpfs[0] || '123.456.789-09',
       data_nascimento: '1985-04-17',
       sexo: 'F',
-      telefone: '(84) 99999-1234',
+      ...(config.sandbox ? {} : { telefone: '(84) 99999-1234' }),
     },
     exames: [{ codigo: 'VDRL' }, { codigo: 'FR' }],
     medico_solicitante: { nome: 'Dr. Rafael Andrade', conselho: 'CRM', uf: 'RN', numero_inscricao: '12345' },
@@ -110,8 +113,8 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
     pedido_id: 'b0f1c8e2-0000-4000-8000-000000000001',
     protocolo_parceiro: protocolo,
     status: 'RECEBIDO',
-    message: 'Pedido recebido e aguardando autorização. O atendimento só é criado após liberação pela equipe do laboratório.',
-    paciente: { nome: 'Maria Aparecida Souza', cpf: '123.456.789-09', cadastrado: false },
+    message: config.sandbox ? 'Pedido fictício recebido na homologação. Nenhum atendimento real será criado.' : 'Pedido recebido e aguardando autorização. O atendimento só é criado após liberação pela equipe do laboratório.',
+    paciente: { nome: config.sandbox ? 'Paciente Fictício 01' : 'Maria Aparecida Souza', cpf: config.sandbox?.cpfs[0] || '123.456.789-09', cadastrado: false },
     exames: [
       { codigo: 'VDRL', nome: 'Pesquisa de Sífilis (VDRL)', status: 'RECEBIDO' },
       { codigo: 'FR', nome: 'Fator Reumatoide (FR)', status: 'RECEBIDO' },
@@ -201,7 +204,7 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
   return {
     versao: PARTNER_GUIDE_VERSION,
     atualizadoEm: PARTNER_GUIDE_UPDATED_AT,
-    baseUrl: config.baseUrl,
+    baseUrl: config.sandbox?.baseUrl || config.baseUrl,
     functionsBase,
     tokenUrl,
     ordersUrl,

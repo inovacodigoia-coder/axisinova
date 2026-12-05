@@ -3,6 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { sha256Hex, base64url } from '../_shared/integrationAuth.ts'
+import { sandboxCredentialPrefixes } from '../_shared/partnerSandbox.ts'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -113,8 +114,15 @@ Deno.serve(async (req) => {
     if (rawPartnerId && !UUID_RE.test(rawPartnerId)) return json({ error: 'Parceiro inválido' }, 400)
     const uso = rawPartnerId || String((body as any).uso ?? '') === 'parceiro' ? 'parceiro' : 'instrumento'
 
-    const clientId = `axis_cid_${base64url(crypto.getRandomValues(new Uint8Array(12)))}`
-    const clientSecret = `axis_sec_${base64url(crypto.getRandomValues(new Uint8Array(32)))}`
+    let sandbox = false
+    if (uso === 'parceiro') {
+      const { data: company, error: companyError } = await admin.from('companies').select('is_sandbox').eq('id', profile.company_id).single()
+      if (companyError || !company) return json({ error: 'Não foi possível conferir o ambiente da empresa' }, 500)
+      sandbox = company.is_sandbox === true
+    }
+    const prefixes = sandboxCredentialPrefixes(sandbox, uso === 'parceiro')
+    const clientId = `${prefixes.client}${base64url(crypto.getRandomValues(new Uint8Array(12)))}`
+    const clientSecret = `${prefixes.secret}${base64url(crypto.getRandomValues(new Uint8Array(32)))}`
     const secretHash = await sha256Hex(clientSecret)
 
     let insertedId: string

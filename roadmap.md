@@ -3,10 +3,13 @@
 ## API de Parceiros — Etapa 7
 
 - [x] Levantar empresa teste, catálogo, parceiros arquivados, pedidos e geração do guia.
-- [ ] Validar empresa de origem do catálogo e horário de implantação com o usuário.
-- [ ] Implementar isolamento sandbox, credenciais, CPFs permitidos, cópia idempotente e guia próprio.
-- [ ] Impedir criação clínica e efeitos externos na homologação; conferir relatórios e rotinas automáticas.
-- [ ] Executar testes, gerar guia fictício e entregar contagens e reversão, sem sessões não autorizadas.
+- [x] Origem do catálogo autorizada: LabSaúde, copiar somente códigos e nomes.
+- [x] Escopo confirmado: somente preparar e testar agora, sem ativar ou publicar.
+- [ ] Ativar, copiar catálogo e publicar: aguarda nova autorização explícita.
+- [x] Preparar isolamento sandbox, credenciais, CPFs permitidos, cópia idempotente, painel e guia, sem aplicar schema nem ligar controles.
+- [x] Preparar guarda de criação clínica no servidor e levantar efeitos indiretos de apoio, BI, triagem e relatórios.
+- [x] 53 testes passaram; prévia fictícia do PDF gerada e conferida; reversão em docs/api-parceiros-etapa7.md.
+- [ ] Após autorização: ligar painel e gerador por ambiente, copiar os 138 códigos previstos de LabSaúde, conferir efeitos e teste externo com credencial especificamente autorizada.
 
 ## API de Parceiros — Etapa 6A
 

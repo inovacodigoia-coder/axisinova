@@ -284,6 +284,10 @@ export default function DocsPage() {
                   </ul>
                 </div>
                 <div>
+                  <h3 className="mb-2 text-sm font-semibold">Homologação — Etapa 7 em preparação</h3>
+                  <p className="text-sm text-muted-foreground">Credenciais axis_cid_test_ e axis_sec_test_ serão restritas à empresa de homologação, com CPFs permitidos no guia e catálogo próprio. CPF fora da lista retorna 422 SANDBOX_CPF_NOT_ALLOWED. Pedidos fictícios não criam atendimento real. A implantação ainda aguarda o horário autorizado.</p>
+                </div>
+                <div>
                   <h3 className="mb-2 text-sm font-semibold">Boas práticas e suporte</h3>
                   <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                     {partnerContent.boasPraticas.map(item => <li key={item}>{item}</li>)}

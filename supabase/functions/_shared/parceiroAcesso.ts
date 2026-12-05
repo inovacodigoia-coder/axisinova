@@ -1,4 +1,5 @@
 // API de Parceiros — regras de isolamento e revogação, sem dependências de runtime
+import { sandboxCredentialMatches } from './partnerSandbox.ts'
 // (usadas pelas Edge Functions e testadas com vitest).
 //  - a cada chamada: credencial ativa (integration_oauth_clients) e, se for de parceiro,
 //    parceiro ativo + não arquivado + autorizado + módulo liberado na empresa;
@@ -20,7 +21,7 @@ export interface ClienteOAuth {
 }
 
 export type AcessoCliente =
-  | { ok: true; client: ClienteOAuth; partnerId: string | null }
+  | { ok: true; client: ClienteOAuth; partnerId: string | null; isSandbox?: boolean }
   | { ok: false; status: 401 | 403; code: 'UNAUTHORIZED' | 'PARTNER_NOT_AUTHORIZED'; message: string }
 
 /** Protocolo aceito na URL: letras, números, hífen, underline e ponto; até 64. */
@@ -72,12 +73,14 @@ export async function avaliarCliente(db: Db, client: ClienteOAuth | null): Promi
 
   const { data: company } = await db
     .from('companies')
-    .select('partner_api_enabled')
+    .select('partner_api_enabled, is_sandbox')
     .eq('id', client.company_id)
     .maybeSingle()
   if (company?.partner_api_enabled !== true) return NEGADO_PARCEIRO
 
-  return { ok: true, client, partnerId: String(partner.id) }
+  const isSandbox = company.is_sandbox === true
+  if (!sandboxCredentialMatches({ sandbox: isSandbox, partner: true, clientId: client.client_id })) return NEGADO_CREDENCIAL
+  return { ok: true, client, partnerId: String(partner.id), isSandbox }
 }
 
 // ---------- GET /partner-orders/{ref} ----------

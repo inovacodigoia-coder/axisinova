@@ -84,6 +84,7 @@ describe('Etapa 5 — consistência entre funções e documentação', () => {
     'supabase/functions/_shared/integrationAuth.ts',
     'supabase/functions/_shared/apiProtecao.ts',
     'supabase/functions/_shared/partnerIp.ts',
+    'supabase/functions/_shared/partnerSandbox.ts',
   ]
   const fontes = arquivos.map(f => readFileSync(f, 'utf8')).join('\n')
   const documentados = new Set(PARTNER_API_ERRORS.map(e => e.codigo))
