@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { supabase } from '@/integrations/supabase/client'
 import { usePartnerApiEntitlement, setPartnerApiEntitlement } from '@/stores/partnerApiEntitlementStore'
 import { CompanyEquipmentsTab } from '@/components/superadmin/CompanyEquipmentsTab'
+import { CompanyPartnerIpPanel } from '@/components/superadmin/CompanyPartnerIpPanel'
 import { CompanyPartnersPanel } from '@/components/superadmin/CompanyPartnersPanel'
 import { CompanyWhatsappPanel } from '@/components/superadmin/CompanyWhatsappPanel'
 import { CompanyInovachatPanel } from '@/components/superadmin/CompanyInovachatPanel'
@@ -435,6 +436,8 @@ export default function CompanyDetailPage() {
                   {companyId && <CompanyPartnersPanel companyId={companyId} />}
                 </div>
               )}
+
+              {companyId && <CompanyPartnerIpPanel companyId={companyId} />}
 
               <ApoioEntitlementToggle companyId={companyId || ''} />
 

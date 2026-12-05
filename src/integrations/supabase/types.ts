@@ -8793,6 +8793,112 @@ export type Database = {
           },
         ]
       }
+      partner_api_ip_auditoria: {
+        Row: {
+          acao: string
+          antes: Json | null
+          company_id: string | null
+          created_at: string
+          created_by: string | null
+          depois: Json | null
+          id: string
+          objeto: string
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          antes?: Json | null
+          company_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          depois?: Json | null
+          id?: string
+          objeto: string
+        }
+        Update: {
+          acao?: string
+          antes?: Json | null
+          company_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          depois?: Json | null
+          id?: string
+          objeto?: string
+        }
+        Relationships: []
+      }
+      partner_api_ip_config: {
+        Row: {
+          company_id: string
+          modo: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          modo?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          company_id?: string
+          modo?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_api_ip_config_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_api_ips: {
+        Row: {
+          ativo: boolean
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          justificativa: string | null
+          rede: unknown
+          rotulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          justificativa?: string | null
+          rede: unknown
+          rotulo: string
+        }
+        Update: {
+          ativo?: boolean
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          justificativa?: string | null
+          rede?: unknown
+          rotulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_api_ips_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partner_orders: {
         Row: {
           attendance_order_id: string | null
@@ -15634,6 +15740,39 @@ export type Database = {
       partner_api_documentacao_config: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      partner_api_ip_modo: {
+        Args: { _company_id: string; _modo: string }
+        Returns: undefined
+      }
+      partner_api_ip_painel: { Args: { _company_id: string }; Returns: Json }
+      partner_api_ip_remover: {
+        Args: { _company_id: string; _id: string }
+        Returns: undefined
+      }
+      partner_api_ip_salvar: {
+        Args: {
+          _ativo?: boolean
+          _company_id: string
+          _confirmar?: boolean
+          _id?: string
+          _justificativa?: string
+          _rede: string
+          _rotulo: string
+        }
+        Returns: string
+      }
+      partner_api_ip_validar: {
+        Args: { _confirmar: boolean; _justificativa: string; _rede: string }
+        Returns: unknown
+      }
+      partner_api_seguranca_contexto: {
+        Args: { _company_id: string; _ip: string }
+        Returns: Json
+      }
+      partner_api_token_transicao: {
+        Args: { _iniciar: boolean }
+        Returns: string
       }
       perm_modulo: { Args: { _acao: string; _mod: string }; Returns: boolean }
       pharmacy_dispense: {

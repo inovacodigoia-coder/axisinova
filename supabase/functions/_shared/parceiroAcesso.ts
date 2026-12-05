@@ -35,13 +35,14 @@ export function iguaisTempoConstante(a: string, b: string): boolean {
   return diff === 0
 }
 
-export async function carregarCliente(db: Db, clientId: string): Promise<ClienteOAuth | null> {
+export async function carregarCliente(db: Db, clientId: string, companyId?: string): Promise<ClienteOAuth | null> {
   if (!clientId) return null
-  const { data } = await db
+  let query = db
     .from('integration_oauth_clients')
     .select('id, company_id, client_id, secret_hash, scopes, is_active, revoked_at, partner_id, uso')
     .eq('client_id', clientId)
-    .maybeSingle()
+  if (companyId) query = query.eq('company_id', companyId)
+  const { data } = await query.maybeSingle()
   return (data as ClienteOAuth) ?? null
 }
 

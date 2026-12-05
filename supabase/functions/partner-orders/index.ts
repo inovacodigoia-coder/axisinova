@@ -145,9 +145,9 @@ async function atender(req: Request, supabase: any, ctx: CtxApi): Promise<Respon
   // ---- 1. Autenticação OAuth2 (parceiros não usam API Key legada) ----
   // authenticateIntegration confere a cada chamada: credencial ativa/não revogada e
   // parceiro ativo + autorizado + módulo liberado na empresa.
-  const auth = await authenticateIntegration(req, supabase)
+  const auth = await authenticateIntegration(req, supabase, undefined, ctx)
   if (!auth.ok) {
-    return err(auth.code === 'PARTNER_NOT_AUTHORIZED' ? 'PARTNER_NOT_AUTHORIZED' : 'UNAUTHORIZED', auth.error, auth.status)
+    return err(auth.code, auth.error, auth.status)
   }
   if (auth.method !== 'oauth2') {
     return err('UNAUTHORIZED', 'Parceiros devem autenticar com OAuth2 (Bearer token de /oauth-token)', 401)
@@ -288,6 +288,7 @@ async function createOrder(
           .from('attendance_orders')
           .select('order_number, protocol, status')
           .eq('id', dup.attendance_order_id)
+          .eq('company_id', companyId)
           .maybeSingle()
         protocolo = o?.order_number ?? o?.protocol ?? null
         if (o?.status) situacao = statusLabel(o.status)
@@ -444,6 +445,7 @@ async function createOrder(
       .from('api_partners')
       .update({ last_sync_at: new Date().toISOString() })
       .eq('id', partner.id)
+      .eq('company_id', companyId)
 
     return json({
       success: true,

@@ -30,6 +30,8 @@ beforeEach(async () => {
       '[{"method":"oauth2","clientId":"cid-antigo","masked":"x","createdAt":"2026-11-01","revokedAt":null}]');
   `)
   await db.exec(readFileSync('drizzle/migrations/0183_parceiro_credencial_isolamento.sql', 'utf8'))
+  await db.exec('ALTER TABLE api_partners ADD COLUMN archived_at timestamptz;')
+  await db.exec(readFileSync('drizzle/migrations/0230_api_parceiros_credencial_filtro_empresa.sql', 'utf8'))
 })
 afterEach(async () => { await db.close() })
 

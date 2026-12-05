@@ -4,7 +4,7 @@ import { authenticateIntegration } from '../_shared/integrationAuth.ts'
 import { parametrosParaCasar } from '../_shared/laudoEscolha.ts'
 import {
   codigoDeErro, consumirLimites, emSegundoPlano, gravarLog, linhaDeLog, mensagemLimite, novoContexto,
-  protegerListaExames, type CtxApi,
+  protegerListaExames,
 } from '../_shared/apiProtecao.ts'
 
 const json = (body: unknown, status = 200) =>
@@ -23,14 +23,19 @@ Deno.serve(async (req) => {
   )
 
   // ---- 1. Autenticação: OAuth2 (Bearer) ou API Key legada ----
-  const auth = await authenticateIntegration(req, supabase, 'exams:read')
-  if (!auth.ok) return json({ error: auth.error, code: auth.code }, auth.status)
+  const ctx = novoContexto(req, 'list-exams-for-integration')
+  const auth = await authenticateIntegration(req, supabase, 'exams:read', ctx)
+  if (!auth.ok) {
+    const res = json({ error: auth.code, code: auth.code, message: auth.error }, auth.status)
+    if (ctx.partnerId) emSegundoPlano(gravarLog(supabase, linhaDeLog(ctx, res.status, auth.code)))
+    return res
+  }
 
   // Credencial de equipamento (ou API Key): sem log, sem limite, sem consulta extra.
   if (!protegerListaExames(auth)) return await listar(req, supabase, auth.companyId)
 
   // Credencial de parceiro: limite por minuto + log (gravado depois da resposta).
-  const ctx: CtxApi = { ...novoContexto(req, 'list-exams-for-integration'), companyId: auth.companyId, partnerId: auth.partnerId, clientId: auth.clientId }
+  Object.assign(ctx, { companyId: auth.companyId, partnerId: auth.partnerId, clientId: auth.clientId })
   let res: Response
   const limite = await consumirLimites(supabase, [{ regra: 'list_exams_parceiro', chave: auth.partnerId }])
   if (!limite.permitido) {

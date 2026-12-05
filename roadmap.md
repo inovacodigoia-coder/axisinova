@@ -1,5 +1,13 @@
 # Tarefas
 
+## API de Parceiros — Etapa 6A
+
+- [ ] Criar lista de IPs e modos por empresa, auditoria e tela exclusiva do Super Admin.
+- [ ] Aplicar IP e assinatura derivada somente a parceiros, preservando equipamentos e API Key.
+- [ ] Corrigir guia 5.1 e /docs: erros, obrigatoriedades e intervalos configurados.
+- [ ] Testar isolamento, validações, transição e reversão sem sessões de usuários.
+- [ ] Publicar nesta tarefa após testes, autorizado em 05/12 às 13:42 BRT; todas as restrições desligadas.
+
 ## Material do Catálogo de Exames
 
 - [x] Confirmar Beta-HCG Qualitativo de Touros salvo como Soro no exame e L001, sem alterar dados históricos.

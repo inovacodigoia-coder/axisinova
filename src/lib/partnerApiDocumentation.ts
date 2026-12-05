@@ -1,7 +1,7 @@
 import { LIMITES_PEDIDO } from '../../supabase/functions/_shared/pedidoParceiroValidacao'
 
-export const PARTNER_GUIDE_VERSION = '5.0'
-export const PARTNER_GUIDE_UPDATED_AT = '2026-12-04'
+export const PARTNER_GUIDE_VERSION = '5.1'
+export const PARTNER_GUIDE_UPDATED_AT = '2026-12-05'
 
 export interface PartnerApiLimit {
   limite: number
@@ -27,6 +27,7 @@ export interface PartnerApiErrorDoc {
 export const PARTNER_API_ERRORS: PartnerApiErrorDoc[] = [
   { http: '401', codigo: 'UNAUTHORIZED', significado: 'Token Bearer ausente, inválido ou expirado.', acao: 'Obtenha um novo token em /oauth-token e repita a chamada.' },
   { http: '403', codigo: 'PARTNER_NOT_AUTHORIZED', significado: 'Parceiro inativo, arquivado, sem autorização ou sem módulo liberado.', acao: 'Solicite a liberação ao laboratório; não repita até a autorização.' },
+  { http: '403', codigo: 'IP_NOT_ALLOWED', significado: 'IP público fora da lista da empresa em modo Bloquear.', acao: 'Solicite ao laboratório a inclusão do IP público do hospital e da equipe de integração. Em /oauth-token a mesma recusa aparece como invalid_client (401).' },
   { http: '403', codigo: 'FORBIDDEN', significado: 'Token válido sem o escopo necessário.', acao: 'Solicite token com orders:write, orders:read ou exams:read, conforme a operação.' },
   { http: '403', codigo: 'PARTNER_NOT_FOUND', significado: 'A credencial não possui vínculo válido com um parceiro.', acao: 'Peça a revisão do vínculo da credencial ao laboratório.' },
   { http: '400 ou 422', codigo: 'MISSING_FIELD', significado: 'Campo obrigatório ausente; protocolo e nascimento respondem 422.', acao: 'Envie o campo indicado em campo e na mensagem.' },
@@ -57,6 +58,16 @@ export const PARTNER_API_ERRORS: PartnerApiErrorDoc[] = [
 const limite = (config: PartnerApiDocumentationConfig, regra: string, padrao: number) =>
   Number(config.limites[regra]?.limite) || padrao
 
+export function formatPartnerDuration(seconds: number) {
+  if (seconds % 3600 === 0) return `${seconds / 3600} hora${seconds === 3600 ? '' : 's'}`
+  if (seconds % 60 === 0) return `${seconds / 60} minuto${seconds === 60 ? '' : 's'}`
+  return `${seconds} segundos`
+}
+const windowText = (config: PartnerApiDocumentationConfig, rule: string) => {
+  const seconds = config.limites[rule]?.janela_segundos || 60
+  return seconds === 60 ? 'minuto' : formatPartnerDuration(seconds)
+}
+
 export function partnerFunctionsBase(baseUrl: string) {
   const base = baseUrl.trim().replace(/\/+$/, '')
   return base.endsWith('/functions/v1') ? base : `${base}/functions/v1`
@@ -69,6 +80,17 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
   const ordersUrl = `${functionsBase}/partner-orders`
   const examsUrl = `${functionsBase}/list-exams-for-integration`
   const protocolo = 'PED-2026-00871'
+  const campos = {
+    protocolo: { required: config.exigirProtocolo, description: `Único por parceiro; 1 a 64 letras, números, hífen, underline ou ponto. ${config.exigirProtocolo ? 'Obrigatório.' : 'Opcional; recomendado para consulta de status e proteção contra reenvio.'}` },
+    nascimento: { required: config.exigirNascimento, description: `Data real, não futura e não anterior a 1900. ${config.exigirNascimento ? 'Obrigatório.' : 'Opcional no recebimento; recomendado para cadastrar pacientes novos.'}` },
+  }
+  const restricaoIp = [
+    'A restrição é por empresa e somente para a API de parceiros. Desligado ou lista vazia não restringe o acesso; Monitorar apenas registra as chamadas fora da lista.',
+    'Em Bloquear, pedidos e catálogo recusam IPs fora da lista com HTTP 403 IP_NOT_ALLOWED; em /oauth-token a recusa é HTTP 401 invalid_client, igual à de credenciais inválidas.',
+    'Solicite ao laboratório a inclusão dos IPs públicos do hospital e da equipe de integração, com um rótulo para cada origem. Contato: comercial@inovacodigoia.com.br · (84) 9450-5536.',
+    'A lista aceita IPv4, IPv6 e faixas CIDR públicas. Login, VPN, API Key legada e servidores de equipamentos não são afetados.',
+    'Os tokens de parceiros são assinados por empresa e não podem ser usados em outra empresa. Tokens atuais com assinatura global só são aceitos durante a janela de transição de 2 horas; depois, solicite um token novo.',
+  ]
 
   const createRequestExample = JSON.stringify({
     protocolo_parceiro: protocolo,
@@ -169,10 +191,10 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
     `Exames: até ${LIMITES_PEDIDO.exames} por pedido; cada código tem até ${LIMITES_PEDIDO.codigoExame} caracteres e não pode se repetir.`,
     `Textos curtos: até ${LIMITES_PEDIDO.textoCurto} caracteres; observações: até ${LIMITES_PEDIDO.observacao.toLocaleString('pt-BR')}; listas: até ${LIMITES_PEDIDO.listaItens} itens de ${LIMITES_PEDIDO.listaItem} caracteres.`,
     `E-mail: até ${LIMITES_PEDIDO.email} caracteres; telefone: ${LIMITES_PEDIDO.telefoneMin} a ${LIMITES_PEDIDO.telefoneMax} dígitos; protocolo: 1 a 64 caracteres.`,
-    `POST de pedidos: ${limite(config, 'partner_post_parceiro', 120)}/minuto por parceiro e ${limite(config, 'partner_post_empresa', 600)}/minuto por empresa.`,
-    `Consulta de status: ${limite(config, 'partner_get_parceiro', 120)}/minuto por parceiro; catálogo de exames: ${limite(config, 'list_exams_parceiro', 30)}/minuto por parceiro.`,
-    `Token: ${limite(config, 'oauth_client_sucesso', 30)} emissões/minuto por client_id; tentativas inválidas: ${limite(config, 'oauth_ip', 30)}/minuto por IP.`,
-    `Bloqueio por tentativas: ${limite(config, 'oauth_falhas_par', 5)} falhas do mesmo client_id+IP ou ${limite(config, 'oauth_falhas_ip', 20)} do mesmo IP em 15 minutos bloqueiam por 15 minutos.`,
+    `POST de pedidos: ${limite(config, 'partner_post_parceiro', 120)}/${windowText(config, 'partner_post_parceiro')} por parceiro e ${limite(config, 'partner_post_empresa', 600)}/${windowText(config, 'partner_post_empresa')} por empresa.`,
+    `Consulta de status: ${limite(config, 'partner_get_parceiro', 120)}/${windowText(config, 'partner_get_parceiro')} por parceiro; catálogo de exames: ${limite(config, 'list_exams_parceiro', 30)}/${windowText(config, 'list_exams_parceiro')} por parceiro.`,
+    `Token: ${limite(config, 'oauth_client_sucesso', 30)} emissões/${windowText(config, 'oauth_client_sucesso')} por client_id; tentativas inválidas: ${limite(config, 'oauth_ip', 30)}/${windowText(config, 'oauth_ip')} por IP.`,
+    `Bloqueio por par: ${limite(config, 'oauth_falhas_par', 5)} falhas do mesmo client_id+IP em ${formatPartnerDuration(config.limites.oauth_falhas_par?.janela_segundos || 900)} bloqueiam por ${formatPartnerDuration(config.limites.oauth_falhas_par?.bloqueio_segundos || 900)}. Bloqueio por IP: ${limite(config, 'oauth_falhas_ip', 20)} falhas em ${formatPartnerDuration(config.limites.oauth_falhas_ip?.janela_segundos || 900)} bloqueiam por ${formatPartnerDuration(config.limites.oauth_falhas_ip?.bloqueio_segundos || 900)}.`,
     `Fila aguardando autorização: ${limite(config, 'fila_pendentes_parceiro', 500)} pedidos por parceiro e ${limite(config, 'fila_pendentes_empresa', 2000).toLocaleString('pt-BR')} por empresa.`,
   ]
 
@@ -193,6 +215,8 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
     errorExamples,
     errors: PARTNER_API_ERRORS,
     limitesTexto,
+    campos,
+    restricaoIp,
     exigirProtocolo: config.exigirProtocolo,
     exigirNascimento: config.exigirNascimento,
     boasPraticas: [

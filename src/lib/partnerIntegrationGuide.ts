@@ -152,11 +152,11 @@ export async function generatePartnerIntegrationGuide(
   h1('3. Criar pedido')
   h2('POST — URL completa e autenticação')
   code(`POST ${content.ordersUrl}\nAuthorization: Bearer {token}\nContent-Type: application/json`)
-  h2('Campos obrigatórios')
+  h2('Campos e obrigatoriedades')
   bullets([
     'paciente.nome e paciente.cpf (CPF válido).',
-    `paciente.data_nascimento: data real entre 1900 e hoje${content.exigirNascimento ? '' : ' (a obrigatoriedade está temporariamente desligada neste ambiente; ainda assim, envie sempre)'}.`,
-    `protocolo_parceiro único por pedido${content.exigirProtocolo ? '' : ' (a obrigatoriedade está temporariamente desligada neste ambiente; ainda assim, envie sempre)'}.`,
+    `paciente.data_nascimento: ${content.campos.nascimento.description}`,
+    `protocolo_parceiro: ${content.campos.protocolo.description}`,
     'exames: pelo menos um item { codigo }, sem códigos repetidos.',
   ])
   h2('Exemplo de requisição')
@@ -196,7 +196,10 @@ export async function generatePartnerIntegrationGuide(
   else p('Nenhum exame ativo cadastrado no momento da geração.')
   p(`ATENÇÃO: ${PARTNER_CODE_WARNING}`)
 
-  h1('9. Boas práticas e suporte')
+  h1('9. Restrição de IP')
+  bullets(content.restricaoIp)
+
+  h1('10. Boas práticas e suporte')
   bullets(content.boasPraticas)
   footer()
   if (options.salvar !== false) doc.save(`Guia-Integracao-API-${slug(partner.name)}.pdf`)

@@ -278,6 +278,12 @@ export default function DocsPage() {
                   </ul>
                 </div>
                 <div>
+                  <h3 className="mb-2 text-sm font-semibold">Restrição de IP</h3>
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                    {partnerContent.restricaoIp.map(item => <li key={item}>{item}</li>)}
+                  </ul>
+                </div>
+                <div>
                   <h3 className="mb-2 text-sm font-semibold">Boas práticas e suporte</h3>
                   <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                     {partnerContent.boasPraticas.map(item => <li key={item}>{item}</li>)}

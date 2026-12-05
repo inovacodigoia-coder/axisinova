@@ -75,7 +75,7 @@ describe('Etapa 2A.1 — credencial conferida antes do bloqueio por IP', () => {
   })
 
   it('o /oauth-token confere o segredo antes de consultar bloqueios e marca BLOCK_BYPASSED_VALID_CREDENTIAL no sucesso', () => {
-    const src = readFileSync('supabase/functions/oauth-token/index.ts', 'utf8')
+    const src = readFileSync('supabase/functions/oauth-token/handler.ts', 'utf8')
     expect(src.indexOf('iguaisTempoConstante(')).toBeGreaterThan(0)
     expect(src.indexOf('iguaisTempoConstante(')).toBeLessThan(src.indexOf('verificarOauth('))
     expect(src).toMatch(/verificarOauth\(supabase, ctx\.ip, clientId, credencialValida\)/)
@@ -96,6 +96,7 @@ describe('(g) equipamentos ficam de fora', () => {
       expect(src, f).not.toMatch(/apiProtecao|api_limite_consumir|api_log_registrar|api_request_logs/)
     }
     expect(readFileSync('supabase/functions/_shared/integrationAuth.ts', 'utf8')).not.toMatch(/apiProtecao|api_limite|api_log/)
+    // checkPartnerSecurity is tested separately: partnerId=null makes zero RPCs.
   })
 
   it('regras do partner-orders: POST por parceiro e empresa; GET por parceiro', () => {

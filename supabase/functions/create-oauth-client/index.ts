@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
       user = viaAdmin.data.user
       if (!user) {
         console.error(
-          '[create-oauth-client] token inválido (len=' + accessToken.length + '):',
+          '[create-oauth-client] token inválido:',
           viaAdmin.error?.message ?? 'usuário ausente',
         )
         return json({ error: 'Sessão inválida ou expirada' }, 401)
@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
           .from('company_sectors')
           .select('allowed_profile_ids')
           .in('id', sectorIds)
+          .eq('company_id', profile.company_id)
 
         const profileIds = [...new Set((sectors ?? []).flatMap((s) => s.allowed_profile_ids ?? []))]
         if (profileIds.length) {
@@ -82,6 +83,7 @@ Deno.serve(async (req) => {
             .from('access_profiles')
             .select('permissions, is_active')
             .in('id', profileIds)
+            .eq('company_id', profile.company_id)
 
           isManager = (accessProfiles ?? []).some((ap) => {
             if (ap.is_active === false) return false

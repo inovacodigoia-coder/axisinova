@@ -20,6 +20,7 @@ export interface CtxApi {
   companyId: string | null
   partnerId: string | null
   clientId: string | null
+  securityCode?: 'IP_BLOCKED' | 'IP_MONITOR' | 'IP_CHECK_ERROR' | null
 }
 
 export interface LinhaLog {
@@ -91,7 +92,7 @@ export function linhaDeLog(ctx: CtxApi, statusCode: number, errorCode: string | 
     endpoint: ctx.endpoint,
     metodo: ctx.metodo,
     status_code: statusCode,
-    error_code: errorCode ? String(errorCode).slice(0, 60) : null,
+    error_code: ctx.securityCode ?? (errorCode ? String(errorCode).slice(0, 60) : null),
     ip: ctx.ip,
     user_agent: ctx.userAgent,
     duration_ms: Math.max(0, Math.round(agora - ctx.inicio)),

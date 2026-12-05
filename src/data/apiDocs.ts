@@ -44,7 +44,7 @@ export const API_INFO = {
   version: '1.0.0',
   description:
     'API do sistema de gestão clínica e laboratorial AxisInova. Endpoints de plataforma (Edge Functions), procedures do banco (RPC) e acesso a dados via REST com RLS por empresa.',
-  updatedAt: '2026-12-04',
+  updatedAt: '2026-12-05',
 }
 
 // Host oficial da API. O domínio do site serve apenas o app web e não roteia
@@ -65,6 +65,17 @@ const DEFAULT_PARTNER_DOCUMENTATION = buildPartnerApiDocumentation({
 })
 
 export const API_GROUPS: ApiGroup[] = [
+  {
+    tag: 'seguranca-parceiros',
+    description: 'Lista de IPs e transição de tokens. Somente Super Admin; regras checadas no banco.',
+    endpoints: [
+      ...['partner_api_ip_painel', 'partner_api_ip_salvar', 'partner_api_ip_remover', 'partner_api_ip_modo', 'partner_api_token_transicao'].map(name => ({
+        id: `rpc-${name}`, method: 'POST' as const, path: `/rpc/${name}`,
+        summary: name, scope: 'system' as const, auth: 'Login de Super Admin',
+        description: 'Configuração exclusiva do Super Admin com auditoria. Lista por empresa, no máximo 50 entradas; Bloquear exige IP ativo. Transição inicia por 2 horas ou é encerrada imediatamente.',
+      })),
+    ],
+  },
   {
     tag: 'auth',
     description: 'Autenticação e sessão de usuários. Escopo de sistema.',
