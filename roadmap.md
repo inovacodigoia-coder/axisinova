@@ -1,5 +1,13 @@
 # Tarefas
 
+## API de Parceiros — Etapa 7
+
+- [x] Levantar empresa teste, catálogo, parceiros arquivados, pedidos e geração do guia.
+- [ ] Validar empresa de origem do catálogo e horário de implantação com o usuário.
+- [ ] Implementar isolamento sandbox, credenciais, CPFs permitidos, cópia idempotente e guia próprio.
+- [ ] Impedir criação clínica e efeitos externos na homologação; conferir relatórios e rotinas automáticas.
+- [ ] Executar testes, gerar guia fictício e entregar contagens e reversão, sem sessões não autorizadas.
+
 ## API de Parceiros — Etapa 6A
 
 - [x] Criar lista de IPs e modos por empresa, auditoria e tela exclusiva do Super Admin.
