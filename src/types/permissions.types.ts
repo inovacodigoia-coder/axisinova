@@ -67,6 +67,9 @@ export interface Profile {
 
 export interface Sector {
   id: string
+  tipo?: 'geral' | 'farmacia'
+  farmaciaSubtipo?: 'central' | 'unidade'
+  endereco?: string
   name: string
   companyId: string
   description?: string

@@ -7,7 +7,7 @@ import { InventoryState, RequestLine } from '@/lib/almoxarifado'
 const empty: InventoryState = { itens: [], setores: [], saldos: [], solicitacoes: [], movimentos: [] }
 interface InventoryAccess { aprovar: boolean; cadastrar: boolean; entrada: boolean; ver_todos: boolean }
 const noAccess: InventoryAccess = { aprovar: false, cadastrar: false, entrada: false, ver_todos: false }
-export function useAlmoxarifado(enabled = true) {
+export function useAlmoxarifado(enabled = true, pharmacy?: { id: string; subtipo: 'central' | 'unidade' }) {
   const { user } = useAuth()
   const [state, setState] = useState<InventoryState>(empty)
   const [access, setAccess] = useState<InventoryAccess>(noAccess)
@@ -24,10 +24,23 @@ export function useAlmoxarifado(enabled = true) {
       const [ctx, items, balances, requests, lines, movements] = await Promise.all([
         supabase.rpc('almox_contexto'),
         todos<any>((de, ate) => supabase.from('almox_itens').select('*').eq('company_id', cid).eq('ativo', true).order('nome').order('id').range(de, ate)),
-        todos<any>((de, ate) => supabase.from('almox_saldos').select('*').eq('company_id', cid).order('id').range(de, ate)),
-        todos<any>((de, ate) => supabase.from('almox_solicitacoes').select('*').eq('company_id', cid).order('created_at', { ascending: false }).order('id').range(de, ate)),
+        todos<any>((de, ate) => {
+          let q = supabase.from('almox_saldos').select('*').eq('company_id', cid)
+          if (pharmacy) q = q.or(`farmacia_id.eq.${pharmacy.id},local.eq.almoxarifado`)
+          return q.order('id').range(de, ate)
+        }),
+        todos<any>((de, ate) => {
+          let q = supabase.from('almox_solicitacoes').select('*').eq('company_id', cid)
+          if (pharmacy) q = q.eq('destino', 'farmacia')
+          if (pharmacy?.subtipo === 'unidade') q = q.eq('setor_id', '__sem_solicitacoes_etapa_1__')
+          return q.order('created_at', { ascending: false }).order('id').range(de, ate)
+        }),
         todos<any>((de, ate) => supabase.from('almox_solicitacao_itens').select('*').eq('company_id', cid).order('id').range(de, ate)),
-        todos<any>((de, ate) => supabase.from('almox_movimentos').select('*').eq('company_id', cid).order('created_at', { ascending: false }).order('id').range(de, ate)),
+        todos<any>((de, ate) => {
+          let q = supabase.from('almox_movimentos').select('*').eq('company_id', cid)
+          if (pharmacy) q = q.eq('farmacia_id', pharmacy.id)
+          return q.order('created_at', { ascending: false }).order('id').range(de, ate)
+        }),
       ])
       for (const r of [ctx, items, balances, requests, lines, movements]) if (r.error) throw new Error(r.error.message)
       const context = ctx.data as unknown as InventoryAccess & { setores: InventoryState['setores'] }
@@ -38,7 +51,7 @@ export function useAlmoxarifado(enabled = true) {
       })
     } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível carregar o estoque') }
     finally { setLoading(false) }
-  }, [enabled, user?.companyId])
+  }, [enabled, user?.companyId, pharmacy?.id, pharmacy?.subtipo])
   useEffect(() => { setState(empty); setAccess(noAccess); load() }, [load])
   async function decide(id: string, approve: boolean, reason: string) {
     const { error } = await supabase.rpc('almox_decidir', { _id: id, _aprovar: approve, _motivo: reason })

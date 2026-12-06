@@ -290,6 +290,8 @@ export type Database = {
           company_id: string
           created_at: string
           destino: string
+          dispensacao_id: string | null
+          farmacia_id: string | null
           id: string
           item_id: string
           origem: string
@@ -303,6 +305,8 @@ export type Database = {
           company_id: string
           created_at?: string
           destino: string
+          dispensacao_id?: string | null
+          farmacia_id?: string | null
           id?: string
           item_id: string
           origem: string
@@ -315,6 +319,8 @@ export type Database = {
           company_id?: string
           created_at?: string
           destino?: string
+          dispensacao_id?: string | null
+          farmacia_id?: string | null
           id?: string
           item_id?: string
           origem?: string
@@ -323,6 +329,20 @@ export type Database = {
           solicitacao_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "almox_movimentos_dispensacao_id_fkey"
+            columns: ["dispensacao_id"]
+            isOneToOne: false
+            referencedRelation: "pharmacy_dispensations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "almox_movimentos_farmacia_id_fkey"
+            columns: ["farmacia_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "almox_movimentos_item_id_fkey"
             columns: ["item_id"]
@@ -349,6 +369,7 @@ export type Database = {
       almox_saldos: {
         Row: {
           company_id: string
+          farmacia_id: string | null
           id: string
           item_id: string
           local: string
@@ -358,6 +379,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           company_id: string
+          farmacia_id?: string | null
           id?: string
           item_id: string
           local: string
@@ -366,6 +388,7 @@ export type Database = {
         }
         Update: {
           company_id?: string
+          farmacia_id?: string | null
           id?: string
           item_id?: string
           local?: string
@@ -373,6 +396,13 @@ export type Database = {
           setor_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "almox_saldos_farmacia_id_fkey"
+            columns: ["farmacia_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "almox_saldos_item_id_fkey"
             columns: ["item_id"]
@@ -4113,10 +4143,13 @@ export type Database = {
           company_id: string
           created_at: string
           description: string | null
+          endereco: string | null
+          farmacia_subtipo: string | null
           id: string
           is_active: boolean
           module_overrides: NonNullable<Json>
           name: string
+          tipo: string
           updated_at: string
         }
         ComputedFields: never
@@ -4127,10 +4160,13 @@ export type Database = {
           company_id: string
           created_at?: string
           description?: string | null
+          endereco?: string | null
+          farmacia_subtipo?: string | null
           id: string
           is_active?: boolean
           module_overrides?: NonNullable<Json>
           name: string
+          tipo?: string
           updated_at?: string
         }
         Update: {
@@ -4140,10 +4176,13 @@ export type Database = {
           company_id?: string
           created_at?: string
           description?: string | null
+          endereco?: string | null
+          farmacia_subtipo?: string | null
           id?: string
           is_active?: boolean
           module_overrides?: NonNullable<Json>
           name?: string
+          tipo?: string
           updated_at?: string
         }
         Relationships: [
@@ -5604,6 +5643,36 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      farmacia_usuarios: {
+        Row: {
+          company_id: string
+          created_at: string
+          farmacia_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          farmacia_id: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          farmacia_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farmacia_usuarios_farmacia_id_fkey"
+            columns: ["farmacia_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       feriado: {
         Row: {
@@ -9362,6 +9431,7 @@ export type Database = {
           created_at: string
           dispensed_at: string | null
           dispensed_by: string | null
+          farmacia_id: string | null
           id: string
           prescription_id: string
           retirado_por: string | null
@@ -9376,6 +9446,7 @@ export type Database = {
           created_at?: string
           dispensed_at?: string | null
           dispensed_by?: string | null
+          farmacia_id?: string | null
           id?: string
           prescription_id: string
           retirado_por?: string | null
@@ -9389,6 +9460,7 @@ export type Database = {
           created_at?: string
           dispensed_at?: string | null
           dispensed_by?: string | null
+          farmacia_id?: string | null
           id?: string
           prescription_id?: string
           retirado_por?: string | null
@@ -9398,6 +9470,13 @@ export type Database = {
           urgent?: boolean
         }
         Relationships: [
+          {
+            foreignKeyName: "pharmacy_dispensations_farmacia_id_fkey"
+            columns: ["farmacia_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "pharmacy_dispensations_prescription_id_fkey"
             columns: ["prescription_id"]
@@ -15252,12 +15331,26 @@ export type Database = {
         Args: { _bancada_id?: string; _exam_id: string }
         Returns: Json
       }
+      farmacia_acesso: { Args: { _farmacia: string }; Returns: boolean }
+      farmacia_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      farmacia_contexto: { Args: Record<PropertyKey, never>; Returns: Json }
       farmacia_dispensar: {
         Args: {
           _dispensation_id: string
           _itens: Json
           _retirado_por: string
           _setor?: string
+          _solicitante: string
+        }
+        Returns: undefined
+      }
+      farmacia_dispensar_local: {
+        Args: {
+          _dispensation_id: string
+          _farmacia: string
+          _itens: Json
+          _retirado_por: string
+          _setor: string
           _solicitante: string
         }
         Returns: undefined
@@ -15270,7 +15363,23 @@ export type Database = {
         Args: { _dados: Json; _id: string }
         Returns: string
       }
+      farmacia_setor_salvar: {
+        Args: { _dados: Json; _id: string }
+        Returns: string
+      }
+      farmacia_status_clinico: {
+        Args: { _ocupacao: string }
+        Returns: {
+          dispensed_at: string
+          prescription_id: string
+          status: string
+        }[]
+      }
       farmacia_tem_permissao: { Args: { _acao: string }; Returns: boolean }
+      farmacia_vinculos_salvar: {
+        Args: { _farmacias: string[]; _user: string }
+        Returns: undefined
+      }
       financeiro__auditar: {
         Args: {
           _acao: string

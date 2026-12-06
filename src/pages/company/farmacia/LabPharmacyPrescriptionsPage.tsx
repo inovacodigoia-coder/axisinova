@@ -12,12 +12,16 @@ import { useCanalRealtime } from '@/hooks/useCanalRealtime'
 import { useAuth } from '@/context/AuthContext'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { usePharmacyScope } from '@/components/farmacia/PharmacyScope'
+import { buscarEmBlocos } from '@/lib/buscarEmBlocos'
 
 const db = supabase as any
 
 export default function LabPharmacyPrescriptionsPage() {
   const { user } = useAuth()
   const companyId = user?.companyId
+  const { active, canDispense } = usePharmacyScope()
+  const [loadError, setLoadError] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [status, setStatus] = useState('pending')
   const [rows, setRows] = useState<any[]>([])
@@ -29,9 +33,10 @@ export default function LabPharmacyPrescriptionsPage() {
   const [enviando, setEnviando] = useState(false)
   const abrir = (r: any) => { setDisp(r); setQtd({}); setSolicitante(''); setRetirado(''); setSetor(r.setor_solicitante || '') }
   const confirmar = async () => {
+    if (!disp || !active || !canDispense) return
     setEnviando(true)
     const itens = (disp.prescriptions?.prescription_items || []).map((i: any) => ({ item_id: i.id, quantidade: (qtd[i.id] || '').replace(',', '.') }))
-    const { error } = await db.rpc('farmacia_dispensar', { _dispensation_id: disp.id, _itens: itens, _solicitante: solicitante, _retirado_por: retirado, _setor: setor || null })
+    const { error } = await db.rpc('farmacia_dispensar_local', { _dispensation_id: disp.id, _itens: itens, _solicitante: solicitante, _retirado_por: retirado, _setor: setor || null, _farmacia: active.id })
     setEnviando(false)
     if (error) return toast.error(error.message)
     toast.success('Dispensado'); setDisp(null); load()
@@ -40,13 +45,18 @@ export default function LabPharmacyPrescriptionsPage() {
   const podeConfirmar = !!solicitante.trim() && !!retirado.trim() && itensDisp.every(i => Number((qtd[i.id] || '').replace(',', '.')) > 0)
 
   const load = useCallback(async () => {
-    if (!companyId) return
-    let q = db.from('pharmacy_dispensations').select('*, prescriptions(patient_name, doctor_name, created_at, bed_id, beds(name), origem, prescription_items(id, medication, dose, route, quantidade_dispensada))')
-      .eq('company_id', companyId).order('created_at', { ascending: false }).limit(200)
-    if (status !== 'todos') q = q.eq('status', status)
-    const { data } = await q
-    setRows(data || [])
-  }, [companyId, status])
+    if (!companyId || !active) { setRows([]); return }
+    setLoadError('')
+    try {
+      const { linhas } = await buscarEmBlocos<any>((de, ate) => {
+        let q = db.from('pharmacy_dispensations').select('*, prescriptions(patient_name, doctor_name, created_at, bed_id, beds(name), origem, prescription_items(id, medication, dose, route, quantidade_dispensada))')
+          .eq('company_id', companyId).eq('farmacia_id', active.id).order('created_at', { ascending: false }).order('id')
+        if (status !== 'todos') q = q.eq('status', status)
+        return q.range(de, ate)
+      }, { tela: 'Dispensações' })
+      setRows(linhas)
+    } catch (error) { setRows([]); setLoadError(error instanceof Error ? error.message : 'Não foi possível carregar as prescrições') }
+  }, [companyId, status, active?.id])
   useEffect(() => { load() }, [load])
   useCanalRealtime(companyId ? 'pharm-' + companyId : null, (ch) => ch
     .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacy_dispensations', filter: `company_id=eq.${companyId}` }, load),
@@ -90,6 +100,7 @@ export default function LabPharmacyPrescriptionsPage() {
           </div>
         </CardContent>
       </Card>
+      {loadError && <p role="alert" className="text-destructive">{loadError}</p>}
       <Card>
         <Table>
           <TableHeader>
@@ -112,7 +123,7 @@ export default function LabPharmacyPrescriptionsPage() {
                   <TableCell className="text-sm">{(p.prescription_items || []).map((i: any) => `${i.medication} ${i.dose || ''} (${i.route})${i.quantidade_dispensada ? ` · entregue ${i.quantidade_dispensada}` : ''}`).join('; ')}</TableCell>
                   <TableCell>{badge(r)}</TableCell>
                   <TableCell className="text-right">
-                    {r.status === 'pending' && <Button size="sm" className="gap-1" onClick={() => abrir(r)}><Pill className="h-3.5 w-3.5" />Dispensar</Button>}
+                    {r.status === 'pending' && canDispense && <Button size="sm" className="gap-1" onClick={() => abrir(r)}><Pill className="h-3.5 w-3.5" />Dispensar</Button>}
                   </TableCell>
                 </TableRow>
               )

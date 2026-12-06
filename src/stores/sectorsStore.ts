@@ -37,6 +37,9 @@ function fromRow(row: any): Sector {
     id: row.id,
     name: row.name,
     companyId: row.company_id,
+    tipo: row.tipo || 'geral',
+    farmaciaSubtipo: row.farmacia_subtipo || undefined,
+    endereco: row.endereco || undefined,
     description: row.description || undefined,
     isActive: row.is_active,
     allowedProfiles: row.allowed_profile_ids || [],
@@ -73,6 +76,23 @@ export async function hydrateSectors(companyId: string): Promise<boolean> {
 }
 
 export async function saveSector(sector: Sector) {
+  if (sector.tipo === 'farmacia') {
+    const { data: id, error } = await supabase.rpc('farmacia_setor_salvar', {
+      _id: sector.id,
+      _dados: {
+        name: sector.name, description: sector.description || null,
+        farmacia_subtipo: sector.farmaciaSubtipo || 'unidade', endereco: sector.endereco || null,
+        is_active: sector.isActive, allowed_profile_ids: sector.allowedProfiles,
+        allowed_queue_types: sector.allowedQueueTypes || ['internal', 'external'],
+        allowed_deadline_profile_ids: sector.allowedDeadlineEditProfiles || [], module_overrides: sector.moduleOverrides || {},
+      },
+    })
+    if (error) throw error
+    const { data: row, error: readError } = await supabase.from('company_sectors').select('*').eq('id', id).single()
+    if (readError) throw readError
+    upsertSector(fromRow(row))
+    return
+  }
   const { data, error } = await supabase
     .from('company_sectors')
     .upsert({

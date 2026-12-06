@@ -134,11 +134,9 @@ import LabStockLotsPage from './estoque/LabStockLotsPage'
 import LabStockMovementsPage from './estoque/LabStockMovementsPage'
 import LabStockSuppliersPage from './estoque/LabStockSuppliersPage'
 import LabStockReportsPage from './estoque/LabStockReportsPage'
-import LabPharmacyDashboardPage from './farmacia/LabPharmacyDashboardPage'
 import LabPharmacyMedsPage from './farmacia/LabPharmacyMedsPage'
 import LabPharmacyPrescriptionsPage from './farmacia/LabPharmacyPrescriptionsPage'
-import LabPharmacyStockPage from './farmacia/LabPharmacyStockPage'
-import LabPharmacyReportsPage from './farmacia/LabPharmacyReportsPage'
+import { PharmacyScope } from '@/components/farmacia/PharmacyScope'
 import LabSorotecaDashboardPage from './lab/soroteca/LabSorotecaDashboardPage'
 import LabSorotecaStructurePage from './lab/soroteca/LabSorotecaStructurePage'
 import LabSorotecaEntradaPage from './lab/soroteca/LabSorotecaEntradaPage'
@@ -403,13 +401,15 @@ function PortalContent() {
               <Route path="estoque/relatorios" element={<LabStockReportsPage />} />
 
               {/* Pharmacy Module */}
-              <Route path="farmacia" element={<LabPharmacyDashboardPage />} />
-              <Route path="farmacia/medicamentos" element={<LabPharmacyMedsPage />} />
-              <Route path="farmacia/solicitacoes" element={<AlmoxarifadoPage pharmacy />} />
-              <Route path="farmacia/prescricoes" element={<LabPharmacyPrescriptionsPage />} />
-              <Route path="farmacia/dispensacao" element={<LabPharmacyPrescriptionsPage />} /> {/* Link to queue */}
-              <Route path="farmacia/estoque" element={<AlmoxarifadoPage pharmacy initialView="itens" />} />
-              <Route path="farmacia/relatorios" element={<LabPharmacyReportsPage />} />
+              <Route path="farmacia" element={<PharmacyScope />}>
+                <Route index element={<LabPharmacyPrescriptionsPage />} />
+                <Route path="medicamentos" element={<LabPharmacyMedsPage />} />
+                <Route path="solicitacoes" element={<AlmoxarifadoPage pharmacy />} />
+                <Route path="prescricoes" element={<LabPharmacyPrescriptionsPage />} />
+                <Route path="dispensacao" element={<LabPharmacyPrescriptionsPage />} />
+                <Route path="estoque" element={<AlmoxarifadoPage pharmacy initialView="itens" />} />
+                <Route path="relatorios" element={<AlmoxarifadoPage pharmacy initialView="movimentos" />} />
+              </Route>
 
               {/* Soroteca Module */}
               <Route path="soroteca" element={<LabSorotecaDashboardPage />} />

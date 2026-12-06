@@ -1,5 +1,14 @@
 # Tarefas
 
+## Multi-farmácia — Etapa 1
+
+- [x] Criar Central por empresa, tipos de setor e vínculos múltiplos: 11 Centrais; LabSaúde conserva 4 saldos e 105 unidades; históricos atribuídos sem recalcular.
+- [x] Isolar saldos e dispensações no banco; recebimentos do Almoxarifado sempre na Central; baixa atômica pela farmácia ativa, sem repetição nem saldo negativo.
+- [x] Atualizar Setores, Usuários e rotas da Farmácia com seleção compartilhada e bloqueio por vínculo; catálogo clínico permanece compartilhado, saldo físico é segregado.
+- [x] Testar regras e isolamento: 79 testes passaram (41 regras SQL + 4 seleção/bloqueio + 34 regressão), sem dados operacionais de teste. Conferência em docs/multi-farmacia-etapa1.md.
+- [ ] Conferir fluxo completo com login: aguarda autorização para conta temporária; nenhuma sessão criada.
+- [ ] Validar destino das novas prescrições: usar Central provisoriamente; escolha pelo prescritor depende da resposta.
+
 ## SIGTAP — demais empresas
 
 - [x] Comparar os 743 exames de 10 outras empresas com os códigos confirmados da LabSaúde, por nome/tipo e sinônimos específicos, sem usar apenas a sigla.

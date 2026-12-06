@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { useCompanyContext } from '@/context/CompanyContext'
 import { useUserOriginRestriction } from '@/hooks/useUserOriginRestriction'
+import { PharmacyAssignments } from '@/components/farmacia/PharmacyAssignments'
 
 interface ProfileRow {
   id: string
@@ -243,6 +244,9 @@ function EditUserModal({ profile, extraRoles = [], onClose, onSaved }: { profile
   const [badgeCode, setBadgeCode] = useState('')
   const [restrictOrigins, setRestrictOrigins] = useState(false)
   const [selectedOriginIds, setSelectedOriginIds] = useState<string[]>([])
+  const [pharmacyIds, setPharmacyIds] = useState<string[]>([])
+  const [pharmacyLoading, setPharmacyLoading] = useState(false)
+  const [pharmacyError, setPharmacyError] = useState('')
   const [hiddenFields, setHiddenFields] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [sendingReset, setSendingReset] = useState(false)
@@ -258,6 +262,16 @@ function EditUserModal({ profile, extraRoles = [], onClose, onSaved }: { profile
     setLockInfo(error ? null : (data as any))
   }
   useEffect(() => { setLockInfo(null); if (profile) void loadLock(profile.id) }, [profile])
+  useEffect(() => {
+    let alive = true
+    setPharmacyIds([]); setPharmacyError(''); setPharmacyLoading(!!profile)
+    if (profile) supabase.from('farmacia_usuarios').select('farmacia_id, company_sectors!inner(is_active)').eq('user_id', profile.id).eq('company_id', profile.company_id || '').eq('company_sectors.is_active', true).then(({ data, error }) => {
+      if (!alive) return
+      setPharmacyIds(data?.map(row => row.farmacia_id) || [])
+      setPharmacyError(error?.message || ''); setPharmacyLoading(false)
+    })
+    return () => { alive = false }
+  }, [profile?.id, profile?.company_id])
 
   const handleUnlock = async () => {
     if (!profile) return
@@ -317,6 +331,10 @@ function EditUserModal({ profile, extraRoles = [], onClose, onSaved }: { profile
       toast.error('Preencha todos os campos obrigatórios')
       return
     }
+    if (pharmacyLoading || pharmacyError) {
+      toast.error('Aguarde ou recarregue os vínculos de farmácias antes de salvar')
+      return
+    }
     if (originRestriction.loading) {
       toast.error('Aguarde o carregamento das origens do usuário')
       return
@@ -363,6 +381,14 @@ function EditUserModal({ profile, extraRoles = [], onClose, onSaved }: { profile
 
     if (originError) {
       toast.error(`Os dados foram salvos, mas a restrição de origens não foi alterada: ${originError.message}`)
+      return
+    }
+
+    setSaving(true)
+    const { error: pharmacySaveError } = await supabase.rpc('farmacia_vinculos_salvar', { _user: profile.id, _farmacias: pharmacyIds })
+    setSaving(false)
+    if (pharmacySaveError) {
+      toast.error(`Os dados foram salvos, mas os vínculos de farmácia não foram alterados: ${pharmacySaveError.message}`)
       return
     }
 
@@ -751,6 +777,8 @@ function EditUserModal({ profile, extraRoles = [], onClose, onSaved }: { profile
             )}
           </div>
 
+          <PharmacyAssignments companyId={profile?.company_id} value={pharmacyIds} onChange={setPharmacyIds} disabled={saving || pharmacyLoading || !!pharmacyError} />
+          {pharmacyError && <p role="alert" className="text-sm text-destructive">Não foi possível carregar os vínculos. Feche e abra o usuário novamente.</p>}
           {/* Dados Profissionais */}
           <div className="space-y-4 border-t pt-4">
             <h3 className="text-sm font-bold uppercase tracking-wider text-primary">Dados Profissionais</h3>

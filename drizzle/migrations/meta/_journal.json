@@ -1646,6 +1646,34 @@
       "when": 1796505218637,
       "tag": "0234_homologacao_catalogo_exclusivo",
       "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1796581342397,
+      "tag": "0235_multi_farmacia_estrutura",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1796581479860,
+      "tag": "0236_multi_farmacia_dispensacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1796581687652,
+      "tag": "0237_multi_farmacia_validacao_ativos",
+      "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1796581914853,
+      "tag": "0238_multi_farmacia_vinculos_setores_guard",
+      "breakpoints": true
     }
   ]
 }

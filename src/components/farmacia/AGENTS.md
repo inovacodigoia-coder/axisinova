@@ -1,0 +1,3 @@
+- PharmacyScope wraps every pharmacy route and keeps active selection in memory; permissions and accessible locations come from farmacia_contexto, never browser storage. Why: all pharmacy screens share the same authorized location and discard prior-location state on change.
+- The medication master stays company-wide for clinical prescribing; physical balances and dispensing provenance reuse almox_saldos/almox_movimentos with farmacia_id. Why: avoid duplicate medication identities and preserve existing prescriptions/cost history.
+- New prescriptions default to Central until an explicit destination workflow is approved; no transfer or new permission matrix is implemented in stage one. Why: preserve existing routing without leaking another pharmacy's queue.

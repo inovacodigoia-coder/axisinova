@@ -11,6 +11,10 @@ import { SYSTEM_MODULES, ALL_ACTIONS, ACTION_LABELS } from '@/types/permissions.
 import { NAV_SECTIONS } from '@/components/company/CompanySidebar'
 import { toast } from 'sonner'
 import { resolveCompanyId } from '@/utils/companyId'
+import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 interface RealUser {
   id: string
@@ -157,7 +161,7 @@ export default function SectorsPage() {
 
       {tab === 'sectors' && (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {sectors.filter(s => s.isActive).map(s => (
+        {sectors.filter(s => s.isActive || s.tipo === 'farmacia').map(s => (
           <div key={s.id} className="rounded-2xl border border-border bg-card p-5 shadow-[0_4px_24px_rgba(0,0,0,0.06)] hover:shadow-[0_12px_40px_rgba(123,47,247,0.1)] hover:border-primary/30 transition-all group">
             <div className="flex items-start justify-between">
               <h3 className="text-base font-semibold text-foreground">{s.name}</h3>
@@ -165,10 +169,10 @@ export default function SectorsPage() {
                 <button onClick={() => setManagingSector(s)} className="rounded p-1 hover:bg-muted" title="Gerenciar usuários">
                   <UserPlus className="h-4 w-4 text-primary" />
                 </button>
-                <button onClick={() => { setEditing(s); setShowForm(true) }} className="rounded p-1 hover:bg-muted" title="Editar setor">
+                {canAccess('settings', 'edit') && <button onClick={() => { setEditing(s); setShowForm(true) }} className="rounded p-1 hover:bg-muted" title="Editar setor">
                   <Edit className="h-4 w-4 text-muted-foreground" />
-                </button>
-                <button
+                </button>}
+                {s.tipo !== 'farmacia' && canAccess('settings', 'delete') && <button
                   onClick={async () => {
                     if (!window.confirm(`Excluir o setor "${s.name}"?`)) return
                     try {
@@ -182,10 +186,12 @@ export default function SectorsPage() {
                   title="Excluir setor"
                 >
                   <Trash2 className="h-4 w-4 text-destructive" />
-                </button>
+                </button>}
               </div>
             </div>
             {s.description && <p className="text-xs text-muted-foreground mt-1">{s.description}</p>}
+            {s.tipo === 'farmacia' && <p className="text-xs text-primary mt-2">Farmácia · {s.farmaciaSubtipo === 'central' ? 'Central' : 'Unidade'} · {s.isActive ? 'Ativa' : 'Inativa'}</p>}
+            {s.endereco && <p className="text-xs text-muted-foreground mt-1">{s.endereco}</p>}
             <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
               <span className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" /> {s.allowedProfiles.length} perfis</span>
               <span className="flex items-center gap-1"><LayoutList className="h-3.5 w-3.5" /> {countModules(mergePermissions(allProfiles, new Set(s.allowedProfiles)))} módulos</span>
@@ -398,6 +404,8 @@ function SectorForm({ sector, profiles, companyId, onSave, onCancel }: { sector:
   const [desc, setDesc] = useState(sector?.description || '')
   const [allowed, setAllowed] = useState<Set<string>>(new Set(sector?.allowedProfiles || []))
   const [active, setActive] = useState(sector?.isActive ?? true)
+  const [tipo, setTipo] = useState<'geral' | 'farmacia'>(sector?.tipo || 'geral')
+  const [endereco, setEndereco] = useState(sector?.endereco || '')
   const [queueTypes, setQueueTypes] = useState<Set<'internal' | 'external'>>(
     new Set(sector?.allowedQueueTypes && sector.allowedQueueTypes.length ? sector.allowedQueueTypes : ['internal', 'external'])
   )
@@ -433,6 +441,11 @@ function SectorForm({ sector, profiles, companyId, onSave, onCancel }: { sector:
 
   return (
     <div className="space-y-4 max-h-[80vh] overflow-y-auto px-1">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5"><Label htmlFor="sector-type">Tipo de setor</Label><Select value={tipo} onValueChange={v => setTipo(v as 'geral' | 'farmacia')} disabled={!!sector}><SelectTrigger id="sector-type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="geral">Geral</SelectItem><SelectItem value="farmacia">Farmácia</SelectItem></SelectContent></Select></div>
+        {tipo === 'farmacia' && <div className="space-y-1.5"><Label>Subtipo</Label><Input readOnly value={sector?.farmaciaSubtipo === 'central' ? 'Central' : 'Unidade (UBS/posto/outros)'} /></div>}
+      </div>
+      {tipo === 'farmacia' && <div className="space-y-1.5"><Label htmlFor="pharmacy-address">Endereço / observação</Label><Input id="pharmacy-address" value={endereco} onChange={e => setEndereco(e.target.value)} /></div>}
       <div>
         <label className="text-sm font-medium">Nome *</label>
         <input value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" />
@@ -488,15 +501,16 @@ function SectorForm({ sector, profiles, companyId, onSave, onCancel }: { sector:
         </div>
       </div>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} className="accent-primary" /> Ativo
+        <input type="checkbox" disabled={sector?.farmaciaSubtipo === 'central'} checked={active} onChange={e => setActive(e.target.checked)} className="accent-primary" /> Ativo
       </label>
       <div className="flex justify-end gap-3 pt-4 border-t sticky bottom-0 bg-card">
         <button onClick={onCancel} className="rounded-lg border border-input px-4 py-2 text-sm hover:bg-muted">Cancelar</button>
-        <button onClick={() => {
+        <Button onClick={() => {
           if (!name.trim()) { toast.error('Nome é obrigatório'); return }
           if (queueTypes.size === 0) { toast.error('Selecione ao menos um tipo de fila'); return }
           onSave({
             id: sector?.id || `sec_${Date.now()}`,
+            tipo, farmaciaSubtipo: tipo === 'farmacia' ? sector?.farmaciaSubtipo || 'unidade' : undefined, endereco,
             name, description: desc,
             companyId: companyId || '',
             isActive: active,
@@ -505,7 +519,7 @@ function SectorForm({ sector, profiles, companyId, onSave, onCancel }: { sector:
             allowedDeadlineEditProfiles: Array.from(deadlineProfiles),
             moduleOverrides,
           })
-        }} className="gradient-bg rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-md">Salvar</button>
+        }}>Salvar</Button>
       </div>
     </div>
   )

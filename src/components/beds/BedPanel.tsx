@@ -68,7 +68,7 @@ export function BedPanel({ bed, occupancy, sectors, onClose }: Props) {
     const ids = (p.data || []).map((x: any) => x.id)
     const [it, ds] = ids.length ? await Promise.all([
       db.from('prescription_items').select('*').in('prescription_id', ids),
-      db.from('pharmacy_dispensations').select('*').in('prescription_id', ids),
+      db.rpc('farmacia_status_clinico', { _ocupacao: occupancy.id }),
     ]) : [{ data: [] }, { data: [] }]
     setPrescriptions(p.data || []); setDoses(d.data || []); setReferrals(r.data || []); setLogs(l.data || [])
     setItems(it.data || []); setDisp(ds.data || [])
@@ -77,17 +77,18 @@ export function BedPanel({ bed, occupancy, sectors, onClose }: Props) {
   useEffect(() => { load() }, [load])
   const bedCompanyId = (occupancy as any)?.company_id as string | undefined
   useCanalRealtime(occupancy ? 'bedpanel-' + occupancy.id : null, (ch) => {
-    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'medication_doses', filter: `occupancy_id=eq.${occupancy!.id}` }, load)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bed_referrals', filter: `occupancy_id=eq.${occupancy!.id}` }, load)
+    if (!occupancy) return ch
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'medication_doses', filter: `occupancy_id=eq.${occupancy.id}` }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bed_referrals', filter: `occupancy_id=eq.${occupancy.id}` }, load)
     // Dispensações só da empresa (antes ouvia a tabela inteira)
     if (bedCompanyId) ch.on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacy_dispensations', filter: `company_id=eq.${bedCompanyId}` }, load)
     return ch
   }, [occupancy?.id, bedCompanyId, load], { aoRetomar: load })
   useEffect(() => {
     if (!occupancy) return
-    const t = setInterval(() => setTick(x => x + 1), 30000)
+    const t = setInterval(() => { setTick(x => x + 1); if (document.visibilityState === 'visible') void load() }, 30000)
     return () => { clearInterval(t) }
-  }, [occupancy?.id])
+  }, [occupancy?.id, load])
 
   if (!bed) return null
   const color = occupancy?.manchester_color ? MANCHESTER_COLORS[occupancy.manchester_color as ManchesterColor] : null

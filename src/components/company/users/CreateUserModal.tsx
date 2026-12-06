@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 
 import { ROLE_OPTIONS } from '@/lib/userRoles'
 import { mensagemErroFuncao } from '@/lib/erroFuncao'
+import { PharmacyAssignments } from '@/components/farmacia/PharmacyAssignments'
 
 interface CreateUserModalProps {
   open: boolean
@@ -28,6 +29,7 @@ export function CreateUserModal({ open, onOpenChange, onCreated }: CreateUserMod
   const [customRole, setCustomRole] = useState('')
   const [badgeCode, setBadgeCode] = useState('')
   const [saving, setSaving] = useState(false)
+  const [pharmacyIds, setPharmacyIds] = useState<string[]>([])
 
   const resetForm = () => {
     setFullName('')
@@ -37,6 +39,7 @@ export function CreateUserModal({ open, onOpenChange, onCreated }: CreateUserMod
     setPassword('')
     setCustomRole('')
     setBadgeCode('')
+    setPharmacyIds([])
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -80,7 +83,12 @@ export function CreateUserModal({ open, onOpenChange, onCreated }: CreateUserMod
         return
       }
 
-      toast.success('Usuário criado com sucesso!')
+      const createdId = res.data?.user?.id
+      if (createdId && pharmacyIds.length) {
+        const { error } = await supabase.rpc('farmacia_vinculos_salvar', { _user: createdId, _farmacias: pharmacyIds })
+        if (error) toast.error(`Usuário criado, mas os vínculos de farmácia não foram salvos: ${error.message}. Abra Editar Usuário para vincular.`)
+        else toast.success('Usuário criado com sucesso!')
+      } else toast.success('Usuário criado com sucesso!')
       resetForm()
       onOpenChange(false)
       onCreated()
@@ -167,6 +175,7 @@ export function CreateUserModal({ open, onOpenChange, onCreated }: CreateUserMod
               Senha provisória: no primeiro acesso o usuário informará esta senha e criará uma nova senha pessoal.
             </p>
           </div>
+          <PharmacyAssignments companyId={user?.companyId} value={pharmacyIds} onChange={setPharmacyIds} disabled={saving} />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
               Cancelar
