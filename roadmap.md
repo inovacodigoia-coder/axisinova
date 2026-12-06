@@ -1,5 +1,12 @@
 # Tarefas
 
+## Editar Exame — laudos
+
+- [x] Separar seleção do laudo e abertura da personalização com prévia real.
+- [x] Editar textos, fonte, cabeçalho e rodapé sem mudar modelos compartilhados.
+- [x] Conferir seleção, configuração e visualização com 11 testes; ferramentas de texto conferidas no navegador em computador/celular; manter Salvar Exame.
+- [ ] Conferir fluxo completo com login: autorização recebida, mas criação da conta temporária recusada por regra obrigatória no cadastro; nenhuma sessão criada.
+
 ## API de Parceiros — Etapa 7.1
 
 - [x] Ajustar guias: nome da empresa, erros públicos e limites de uso sem parâmetros internos.

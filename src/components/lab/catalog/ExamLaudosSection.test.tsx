@@ -25,4 +25,12 @@ describe('configuração dos laudos do exame', () => {
     expect(onConfigure).toHaveBeenLastCalledWith('L002')
     expect(onSelect).not.toHaveBeenCalled()
   })
+  it('seleciona L002 pelo laudo sem abrir a configuração ou gravar', () => {
+    const onConfigure = vi.fn(), onSelect = vi.fn()
+    render(<ExamLaudosSection examId="eas" companyId="teste" laudos={laudos}
+      selectedLaudoId="L001" onConfigure={onConfigure} onSelect={onSelect} onReload={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'L002 Laudo 2' }))
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('L002')
+    expect(onConfigure).not.toHaveBeenCalled()
+  })
 })

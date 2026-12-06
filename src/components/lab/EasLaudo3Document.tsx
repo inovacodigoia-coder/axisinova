@@ -1,6 +1,8 @@
 import { linhasDoLaudo } from '@/lib/laudoParametrosOpcionais'
 import { semReferencia } from '@/lib/laudoValorTexto'
 import { coletaEasLaudo3 } from '@/lib/easLaudo3'
+import DOMPurify from 'dompurify'
+import { buildLaudoTagContext, renderLaudoTemplate } from '@/utils/laudoTags'
 
 const sections = ['MÉTODO DE COLETA', 'EXAME FÍSICO', 'EXAME QUÍMICO', 'EXAME MICROSCÓPICO DO SEDIMENTO']
 
@@ -8,11 +10,16 @@ const sections = ['MÉTODO DE COLETA', 'EXAME FÍSICO', 'EXAME QUÍMICO', 'EXAME
 export function EasLaudo3Document({ exam, order }: { exam: any; order: any }) {
   const rows = linhasDoLaudo(exam.results || [])
   const collectedLabel = coletaEasLaudo3(exam, order)
+  const ctx = buildLaudoTagContext(order, exam)
+  const templateText = (field: 'header_html' | 'body_html' | 'footer_html') => exam.reportTemplate?.[field]
+    ? <div className="laudo-tpl mt-2 whitespace-pre-line text-[10px]" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderLaudoTemplate(exam.reportTemplate[field], ctx)) }} />
+    : null
   return <section className="eas3-document exame-section">
     <h3 className="text-center text-base font-bold">URINÁLISE</h3>
     <div className="mb-2 mt-3 text-xs">SUMÁRIO DE URINA TIPO I
       <p className="mt-1 text-[9px]">[DATA DA COLETA: {collectedLabel}]</p>
     </div>
+    {templateText('header_html')}
     <table className="eas3-table w-full table-fixed text-[11px]">
       <colgroup><col className="w-[30%]" /><col className="w-[40%]" /><col className="w-[30%]" /></colgroup>
       <thead><tr><th /><th className="pb-2 text-left font-normal">Resultado</th><th className="pb-2 text-left font-normal">Valor de referência</th></tr></thead>
@@ -31,8 +38,10 @@ export function EasLaudo3Document({ exam, order }: { exam: any; order: any }) {
         </tr>)
       })}</tbody>
     </table>
+    {templateText('body_html')}
     {exam.internalObservations && <p className="mt-2 whitespace-pre-wrap text-[10px]">Obs.: {exam.internalObservations}</p>}
     {exam.reportObservations && <p className="mt-2 whitespace-pre-wrap text-[10px]">{exam.reportObservations}</p>}
+    {templateText('footer_html')}
     <style>{`
       .eas3-document { color: var(--document-ink); font-family: 'Courier New', monospace; letter-spacing: 0; }
       .eas3-row { display: grid; grid-template-columns: 30% 40% 30%; min-height: 18px; line-height: 1.4; }

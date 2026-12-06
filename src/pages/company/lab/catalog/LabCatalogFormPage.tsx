@@ -160,13 +160,15 @@ export default function LabCatalogFormPage() {
   // ===== Laudos do exame (cada laudo tem a sua própria configuração) =====
   const { laudos, reload: reloadLaudos } = useExamLaudos(isEditing ? id : undefined)
   const [selectedLaudoId, setSelectedLaudoId] = useState<string>('')
+  const [reportConfigureRequest, setReportConfigureRequest] = useState(0)
   const companyIdForLaudos = laudos[0]?.company_id
   const defaultLaudoId = laudos[0]?.id || ''
   const isDefaultLaudo = !selectedLaudoId || selectedLaudoId === defaultLaudoId
   const selectedLaudo = laudos.find(l => l.id === selectedLaudoId)
   const configureLaudo = (laudoId: string) => {
     setSelectedLaudoId(laudoId)
-    setActiveTab('parameters')
+    setActiveTab('report')
+    setReportConfigureRequest(request => request + 1)
   }
   const examCompanyId = companyIdForLaudos || (exams || []).find((e: any) => e.id === id)?.companyId
   const [confirmationQuestions, setConfirmationQuestions] = useState<string[]>([])
@@ -620,6 +622,8 @@ export default function LabCatalogFormPage() {
             laudos={laudos}
           />
           <ExamReportSection
+            configureRequest={reportConfigureRequest}
+            laudoName={selectedLaudo?.name}
             data={examData}
             parameters={parameters}
             onChange={(newData) => setExamData(prev => ({ ...prev, ...newData }))}

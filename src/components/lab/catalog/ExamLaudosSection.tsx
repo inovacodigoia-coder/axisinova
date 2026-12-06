@@ -146,8 +146,10 @@ export default function ExamLaudosSection({ examId, companyId, laudos, selectedL
               selectedLaudoId === laudo.id ? 'border-primary bg-primary/5' : 'border-border'
             }`}
           >
-            <Badge variant="outline" className="font-black text-[10px]">{laudo.code}</Badge>
-            <span className="min-w-0 flex-1 basis-40 break-words text-sm font-semibold">{laudo.name}</span>
+            <Button variant="ghost" aria-pressed={selectedLaudoId === laudo.id} className="h-auto min-w-0 flex-1 basis-40 justify-start gap-3 whitespace-normal text-left" onClick={() => onSelect(laudo.id)}>
+              <Badge variant="outline" className="font-black text-[10px]">{laudo.code}</Badge>
+              <span className="min-w-0 break-words text-sm font-semibold">{laudo.name}</span>
+            </Button>
             <div className="flex items-center gap-2">
               <Label className="text-[10px] uppercase text-muted-foreground">Ordem</Label>
               <Input

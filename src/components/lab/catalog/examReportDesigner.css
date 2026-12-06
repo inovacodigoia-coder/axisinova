@@ -1,0 +1,11 @@
+.catalog-report-preview {
+  width: max-content;
+  margin-inline: auto;
+  zoom: 0.72;
+}
+
+@media (max-width: 639px) {
+  .catalog-report-preview { zoom: 0.38; }
+}
+
+.catalog-report-preview .laudo-tpl p { min-height: 1em; }
