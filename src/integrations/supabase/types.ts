@@ -5556,6 +5556,71 @@ export type Database = {
           },
         ]
       }
+      farmacia_funcoes: {
+        Row: {
+          acao: string
+          codigo: string
+          nome: string
+          ordem: number
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          codigo: string
+          nome: string
+          ordem: number
+        }
+        Update: {
+          acao?: string
+          codigo?: string
+          nome?: string
+          ordem?: number
+        }
+        Relationships: []
+      }
+      farmacia_funcoes_empresa: {
+        Row: {
+          alterado_em: string
+          alterado_por: string | null
+          ativo: boolean
+          company_id: string
+          funcao_codigo: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alterado_em?: string
+          alterado_por?: string | null
+          ativo?: boolean
+          company_id: string
+          funcao_codigo: string
+          id?: string
+        }
+        Update: {
+          alterado_em?: string
+          alterado_por?: string | null
+          ativo?: boolean
+          company_id?: string
+          funcao_codigo?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farmacia_funcoes_empresa_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_funcoes_empresa_funcao_codigo_fkey"
+            columns: ["funcao_codigo"]
+            isOneToOne: false
+            referencedRelation: "farmacia_funcoes"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
       farmacia_medicamento_custos: {
         Row: {
           alterado_em: string
@@ -15355,6 +15420,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      farmacia_funcao_definir: {
+        Args: { p_ativo: boolean; p_codigo: string; p_company: string }
+        Returns: undefined
+      }
+      farmacia_funcoes_listar: { Args: { p_company: string }; Returns: Json }
       farmacia_medicamento_ativo: {
         Args: { _ativo: boolean; _id: string }
         Returns: undefined
@@ -15362,6 +15432,11 @@ export type Database = {
       farmacia_medicamento_salvar: {
         Args: { _dados: Json; _id: string }
         Returns: string
+      }
+      farmacia_multi_exigir: { Args: { p_codigo: string }; Returns: undefined }
+      farmacia_multi_tem_permissao: {
+        Args: { p_codigo: string }
+        Returns: boolean
       }
       farmacia_setor_salvar: {
         Args: { _dados: Json; _id: string }

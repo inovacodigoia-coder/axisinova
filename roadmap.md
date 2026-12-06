@@ -1,5 +1,12 @@
 # Tarefas
 
+## Multi-farmácia — Etapa 2
+
+- [x] Cadastrar 21 permissões granulares: inativas nas 11 empresas, zero permissões novas nos 45 perfis; hash dos perfis preservado.
+- [x] Controle por empresa em Gestão de Clientes → Configurações → Integrações, exclusivo do Super Admin; matriz comum mostra apenas funções ativas e desmarcadas por padrão.
+- [x] Bloqueio no banco, auditoria e isolamento; 101 testes passaram (42 novos SQL, 50 regressão SQL e 9 de seleção/permissões); lista exata em docs/multi-farmacia-etapa2.md.
+- [ ] Conferir fluxo com login: depende de autorização para conta temporária, sem usar contas reais.
+
 ## Multi-farmácia — Etapa 1
 
 - [x] Criar Central por empresa, tipos de setor e vínculos múltiplos: 11 Centrais; LabSaúde conserva 4 saldos e 105 unidades; históricos atribuídos sem recalcular.

@@ -186,7 +186,7 @@ export function ProfileFormModal({ profile, companyId, onClose, onSave }: { prof
           )}
 
           {activeTab === 'permissions' && (
-            <PermissionsMatrix permissions={permissions} onChange={setPermissions} />
+            <PermissionsMatrix companyId={companyId} permissions={permissions} onChange={setPermissions} />
           )}
         </div>
 

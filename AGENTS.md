@@ -36,4 +36,5 @@
 - Laudo print history: only laudo_impressao_* RPCs. Why: immutable trail.
 - Portal extra deadline: RPC setter; order trigger adds to new items. Why: no recalc.
 - Order renumbering only by inserting into immutable attendance_order_renumeracao (trigger carries linked rows). Why: keep the old-number trail.
+- Multi-pharmacy stage-two permissions live in permissions.farmacia_multi; farmacia_funcoes_empresa is opt-in per company, activated only by a verified Super Admin. Future actions must call farmacia_multi_exigir plus location checks; legacy permissions stay separate. Why: inactive functions grant nothing, even to managers, without changing stage-one access.
 - Hemo3p: company gates rollout; equipment picks rules (3-part yes, 5-part no). Why: uniform.

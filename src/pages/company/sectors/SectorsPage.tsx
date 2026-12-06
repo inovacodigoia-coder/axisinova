@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { FarmaciaFuncoesPanel } from '@/components/farmacia/FarmaciaFuncoesPanel'
 
 interface RealUser {
   id: string
@@ -253,6 +254,8 @@ export default function SectorsPage() {
           })}
         </div>
       )}
+
+      {tab === 'profiles' && user?.role === 'super_admin' && user.companyId && <FarmaciaFuncoesPanel companyId={user.companyId} />}
 
       {/* Modal - Novo/Editar Setor */}
       {showForm && (

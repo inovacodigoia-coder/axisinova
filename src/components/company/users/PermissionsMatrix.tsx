@@ -9,13 +9,15 @@ import { usePainelOperacionalModuloAtivo } from '@/hooks/usePainelOperacional'
 import { useRelatoriosGerenciaisModuloAtivo } from '@/hooks/useRelatoriosGerenciais'
 import { MATERIAIS_PERMISSIONS, ATENDIMENTO_DETALHES_PERMISSIONS } from '@/types/permissions.types'
 import { Checkbox } from '@/components/ui/checkbox'
+import { FarmaciaPermissoes } from '@/components/farmacia/FarmaciaPermissoes'
 
 interface PermissionsMatrixProps {
   permissions: PermissionsMap
   onChange: (p: PermissionsMap) => void
+  companyId?: string
 }
 
-export function PermissionsMatrix({ permissions, onChange }: PermissionsMatrixProps) {
+export function PermissionsMatrix({ permissions, onChange, companyId }: PermissionsMatrixProps) {
   const [perms, setPerms] = useState<PermissionsMap>(permissions)
   const biHospitalarHabilitada = useBiHospitalarHabilitada()
   // Soroteca desativada na empresa: nem a linha do módulo nem as permissões aparecem
@@ -90,11 +92,11 @@ export function PermissionsMatrix({ permissions, onChange }: PermissionsMatrixPr
     const total = MODULOS.length * ALL_ACTIONS.length
     const current = MODULOS.reduce((sum, m) => sum + (perms[m.key]?.length || 0), 0)
     if (current === total) {
-      setPerms({})
+      setPerms(prev => prev.farmacia_multi ? { farmacia_multi: prev.farmacia_multi } : {})
     } else {
       const all: PermissionsMap = {}
       MODULOS.forEach(m => { all[m.key] = [...ALL_ACTIONS] })
-      setPerms(all)
+      setPerms(prev => prev.farmacia_multi ? { ...all, farmacia_multi: prev.farmacia_multi } : all)
     }
   }
 
@@ -497,6 +499,8 @@ export function PermissionsMatrix({ permissions, onChange }: PermissionsMatrixPr
           </div>
         </div>
       )}
+
+      <FarmaciaPermissoes companyId={companyId} values={perms.farmacia_multi || []} onChange={values => setPerms(prev => ({ ...prev, farmacia_multi: values }))} />
 
       <div className="flex items-center gap-3">
         <fieldset className="border border-border rounded-lg p-4 space-y-3">

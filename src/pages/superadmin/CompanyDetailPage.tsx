@@ -24,6 +24,7 @@ import { CompanyFinanceiroPanel } from '@/components/superadmin/CompanyFinanceir
 import { CompanyBiHospitalarPanel } from '@/components/superadmin/CompanyBiHospitalarPanel'
 import { CompanyLabModulosPanel } from '@/components/superadmin/CompanyLabModulosPanel'
 import { CompanyAlmoxarifadoPanel } from '@/components/superadmin/CompanyAlmoxarifadoPanel'
+import { FarmaciaFuncoesPanel } from '@/components/farmacia/FarmaciaFuncoesPanel'
 import type { Company, PlanType, CompanyStatus } from '@/types/company.types'
 
 const ADDON_PRICE_DOCTOR = 79
@@ -454,6 +455,7 @@ export default function CompanyDetailPage() {
               {companyId && <CompanyBiHospitalarPanel companyId={companyId} />}
               {companyId && <CompanyLabModulosPanel companyId={companyId} />}
               {companyId && <CompanyAlmoxarifadoPanel companyId={companyId} />}
+              {companyId && <FarmaciaFuncoesPanel companyId={companyId} />}
 
             </div>
           </div>
