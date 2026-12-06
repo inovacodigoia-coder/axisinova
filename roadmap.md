@@ -1,5 +1,12 @@
 # Tarefas
 
+## SIGTAP — catálogo LabSaúde
+
+- [x] Conferir os 144 exames na fonte pública indicada, preservando nomes e códigos internos (UniSUS, competência 11/2026).
+- [x] Atualizar somente códigos SUS com correspondência confirmada: 68 atualizados e 51 códigos corretos preservados.
+- [x] Reler os 144 códigos salvos; demais campos e 743 exames de outras empresas intactos; conferência em docs/labsaude-sigtap-2026-12-06.md e .json.
+- [ ] Completar 25 casos ambíguos/sem correspondência única: depende de validação técnica de método, composição ou modalidade; lista e motivos registrados na conferência.
+
 ## Editar Exame — laudos
 
 - [x] Corrigir personalização para carregar e editar título, método, material, nomes dos campos, seções e cabeçalho existentes.
