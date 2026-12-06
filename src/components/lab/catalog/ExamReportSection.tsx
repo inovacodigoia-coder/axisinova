@@ -16,6 +16,9 @@ import { useLabSettings } from '@/hooks/useLabSettings'
 import PDFPreviewModal from '@/components/lab/PDFPreviewModal'
 import LaudoDocument from '@/components/lab/LaudoDocument'
 import { LaudoTextEditor } from './LaudoTextEditor'
+import { LaudoFieldsEditor } from './LaudoFieldsEditor'
+import { lerLayoutLaudo, limparLayoutLaudo, gravarLayoutLaudo, type LaudoLayout } from '@/lib/laudoDesigner'
+import { isEasLaudo3 } from '@/lib/easLaudo3'
 import './examReportDesigner.css'
 
 interface Props {
@@ -58,12 +61,18 @@ export default function ExamReportSection({ data, parameters, onChange, configur
   const [designerOpen, setDesignerOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [draft, setDraft] = useState<Partial<LabReportTemplate> | null>(null)
+  const [layoutDraft, setLayoutDraft] = useState<LaudoLayout | null>(null)
+  const [editorTab, setEditorTab] = useState('information')
+  const [selectedField, setSelectedField] = useState('')
   const selected = templates.find(t => t.id === data.reportTemplateId)
     || (!data.reportTemplateId ? templates.find(t => t.is_default && t.is_active) : undefined)
-  const editing = draft || selected || null
-  useEffect(() => { setDraft(null) }, [data.reportTemplateId, laudoName])
+  const baseEditing = draft || selected || null
+  const layout = layoutDraft || lerLayoutLaudo(baseEditing?.header_html || '')
+  const editing = useMemo(() => layoutDraft ? { ...baseEditing, header_html: gravarLayoutLaudo(baseEditing?.header_html || '', layoutDraft) } : baseEditing, [baseEditing, layoutDraft])
+  const eas3 = isEasLaudo3({ reportTemplate: editing })
+  useEffect(() => { setDraft(null); setLayoutDraft(null) }, [data.reportTemplateId, laudoName])
   useEffect(() => {
-    if (configureRequest > 0) { setDraft(null); setDesignerOpen(true) }
+    if (configureRequest > 0) { setDraft(null); setLayoutDraft(null); setEditorTab('information'); setDesignerOpen(true) }
   }, [configureRequest])
 
   const previewOrder = useMemo(() => {
@@ -90,10 +99,10 @@ export default function ExamReportSection({ data, parameters, onChange, configur
     }
   }, [data, parameters, editing])
 
-  const openDesigner = () => { setDraft(null); setDesignerOpen(true) }
-  const closeDesigner = () => { if (saving) return; setDesignerOpen(false); setDraft(null) }
+  const openDesigner = () => { setDraft(null); setLayoutDraft(null); setEditorTab('information'); setDesignerOpen(true) }
+  const closeDesigner = () => { if (saving) return; setDesignerOpen(false); setDraft(null); setLayoutDraft(null) }
   const applyCustomization = async () => {
-    if (!draft) { closeDesigner(); return }
+    if (!draft && !layoutDraft) { closeDesigner(); return }
     if (!user?.companyId) return
     setSaving(true)
     try {
@@ -111,6 +120,7 @@ export default function ExamReportSection({ data, parameters, onChange, configur
       await reload()
       onChange({ reportTemplateId: created.id })
       setDraft(null)
+      setLayoutDraft(null)
       setDesignerOpen(false)
       toast.success('Personalização aplicada. Clique em Salvar Exame para confirmar.')
     } catch { toast.error('Não foi possível aplicar a personalização') }
@@ -142,14 +152,29 @@ export default function ExamReportSection({ data, parameters, onChange, configur
         <DialogHeader className="shrink-0 border-b border-border p-5 pr-12"><DialogTitle className="break-words">Personalizar laudo · {laudoName || data.name}</DialogTitle></DialogHeader>
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(320px,440px)_minmax(0,1fr)] lg:overflow-hidden">
           <div className="min-w-0 space-y-4 p-4 lg:overflow-y-auto">
-            <Tabs defaultValue="header_html">
-              <TabsList className="w-full"><TabsTrigger className="flex-1" value="header_html">Cabeçalho</TabsTrigger><TabsTrigger className="flex-1" value="body_html">Texto</TabsTrigger><TabsTrigger className="flex-1" value="footer_html">Rodapé</TabsTrigger></TabsList>
-              {(['header_html', 'body_html', 'footer_html'] as const).map(field => <TabsContent key={field} value={field}>
-                <LaudoTextEditor html={editing?.[field] || ''} onChange={html => setDraft({ ...(editing || {}), [field]: html })} />
+            <Tabs value={editorTab} onValueChange={setEditorTab}>
+              <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
+                <TabsTrigger value="information">Exame</TabsTrigger><TabsTrigger value="fields">Campos</TabsTrigger><TabsTrigger value="institution">Cabeçalho</TabsTrigger><TabsTrigger value="appearance">Aparência</TabsTrigger><TabsTrigger value="texts">Textos</TabsTrigger>
+              </TabsList>
+              {['information', 'fields', 'institution', 'appearance'].map(tab => <TabsContent key={tab} value={tab}>
+                <LaudoFieldsEditor tab={tab} data={data} settings={settings} parameters={parameters} layout={layout} onChange={patch => setLayoutDraft({ ...layout, ...patch })} selectedField={selectedField} onSelectField={setSelectedField} eas3={eas3} />
               </TabsContent>)}
+              <TabsContent value="texts" className="space-y-5">
+                {(['header_html', 'body_html', 'footer_html'] as const).map(field => <div className="space-y-2" key={field}>
+                  <Label>{field === 'header_html' ? 'Texto antes dos resultados' : field === 'body_html' ? 'Texto após os resultados' : 'Texto final do exame'}</Label>
+                  <LaudoTextEditor html={field === 'header_html' ? limparLayoutLaudo(baseEditing?.[field] || '') : baseEditing?.[field] || ''} onChange={html => setDraft({ ...(baseEditing || {}), [field]: field === 'header_html' ? gravarLayoutLaudo(html, layout) : html })} />
+                </div>)}
+              </TabsContent>
             </Tabs>
           </div>
-          <div className="min-w-0 overflow-auto bg-muted p-4" aria-label="Prévia do laudo">
+          <div className="min-w-0 overflow-auto bg-muted p-4" aria-label="Prévia do laudo" onClick={e => {
+            const target = e.target instanceof Element ? e.target.closest('[data-laudo-field]') : null
+            const field = target?.getAttribute('data-laudo-field')
+            if (!field) return
+            if (field.startsWith('parameter:')) { setSelectedField(field.slice(10)); setEditorTab('fields') }
+            else setEditorTab(['laboratoryName', 'laboratorySubtitle', 'footerText'].includes(field) ? 'institution' : 'information')
+            requestAnimationFrame(() => document.getElementById(`laudo-${field.startsWith('parameter:') ? 'field-label' : field}`)?.focus())
+          }}>
             <div className="catalog-report-preview">
               {loading ? <Loader2 className="m-auto h-8 w-8 animate-spin text-primary" /> : <LaudoDocument
                 order={previewOrder as any}

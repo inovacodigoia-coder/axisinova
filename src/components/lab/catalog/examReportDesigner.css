@@ -1,7 +1,7 @@
 .catalog-report-preview {
   width: max-content;
   margin-inline: auto;
-  zoom: 0.72;
+  zoom: 0.88;
 }
 
 @media (max-width: 639px) {

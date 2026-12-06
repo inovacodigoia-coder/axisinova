@@ -10,6 +10,8 @@ import { differentialReportRows } from '@/utils/hematologyDifferential';
 import { supabase } from '@/integrations/supabase/client';
 import { EasLaudo3Document } from './EasLaudo3Document';
 import { coletaEasLaudo3, isEasLaudo3 } from '@/lib/easLaudo3';
+import { lerLayoutLaudo, limparLayoutLaudo, campoDoLaudo } from '@/lib/laudoDesigner';
+import './laudoDesigner.css';
 
 
 interface LaudoDocumentProps {
@@ -167,7 +169,7 @@ function StandardTable({ rows }: { rows: any[] }) {
         {rows.map((res: any, rIdx: number) => valorTextoLongo(res.value) ? (
           // Parâmetro tipo texto: quebra em várias linhas dentro da folha, com margem
           <tr key={rIdx} className="align-top">
-            <td className="py-[3px] pr-3 text-zinc-800 break-words">{res.parameterName || res.parameterCode}</td>
+            <td data-laudo-field={`parameter:${res.parameterId}`} className="py-[3px] pr-3 text-zinc-800 break-words">{res.designerLabel ?? (res.parameterName || res.parameterCode)}</td>
             <td colSpan={semReferencia(res.referenceRange) ? 3 : 2} className="py-[3px] pr-6 text-zinc-900 leading-[1.45] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
               {String(res.value).trim()} {temUnidade(res.unit) && <span className="text-zinc-600">{res.unit}</span>}
             </td>
@@ -177,7 +179,7 @@ function StandardTable({ rows }: { rows: any[] }) {
           </tr>
         ) : (
           <tr key={rIdx} className="align-top">
-            <td className="py-[3px] pr-3 text-zinc-800 break-words">{res.parameterName || res.parameterCode}</td>
+            <td data-laudo-field={`parameter:${res.parameterId}`} className="py-[3px] pr-3 text-zinc-800 break-words">{res.designerLabel ?? (res.parameterName || res.parameterCode)}</td>
             <td className="py-[3px] font-mono text-zinc-900 whitespace-nowrap">
               {res.value || '—'} {temUnidade(res.unit) && <span className="text-zinc-600">{res.unit}</span>}
             </td>
@@ -209,7 +211,7 @@ function DifferentialTable({ paired }: { paired: PairedRow[] }) {
       <tbody>
         {paired.map((p, idx) => (
           <tr key={idx} className="align-top">
-            <td className="py-[3px] text-zinc-800">{p.label}</td>
+            <td data-laudo-field={`parameter:${p.pct?.parameterId || p.abs?.parameterId}`} className="py-[3px] text-zinc-800">{p.label}</td>
             <td className="py-[3px] font-mono text-zinc-900 whitespace-nowrap">{p.pct?.value || '—'}</td>
             <td className="py-[3px] whitespace-nowrap">
               <Flag flag={p.pct?.flag} />
@@ -248,6 +250,7 @@ function ExamBlock({ exam, order, equipmentTypes }: { exam: any; order?: any; eq
   sections.sort((a, b) => sectionRank(a.name) - sectionRank(b.name));
 
   const tpl = exam.reportTemplate || null;
+  const layout = lerLayoutLaudo(tpl?.header_html || '');
   const ctx = React.useMemo(() => buildLaudoTagContext(order || {}, exam, {}), [order, exam]);
 
   if (isEasLaudo3(exam) && !exam.apoioEmAndamento && !exam.apoioPdfAnexo) {
@@ -255,11 +258,11 @@ function ExamBlock({ exam, order, equipmentTypes }: { exam: any; order?: any; eq
   }
 
   return (
-    <div className="exame-section break-inside-avoid">
-      <h3 className="text-[13px] font-semibold uppercase tracking-wide text-zinc-800">{exam.name}</h3>
+    <div className={cn('exame-section break-inside-avoid', layout.fontFamily && 'laudo-custom-font', layout.fontSize && 'laudo-custom-size')} style={{ '--laudo-font-family': layout.fontFamily, '--laudo-font-size': layout.fontSize ? `${layout.fontSize}pt` : undefined } as React.CSSProperties}>
+      <h3 data-laudo-field="title" className="text-[13px] font-semibold uppercase tracking-wide text-zinc-800">{layout.title ?? exam.name}</h3>
       <div className="w-full h-px bg-zinc-300 my-1" />
-      <p className="text-[9px] text-zinc-500">
-        Material: {exam.material || 'Soro'}
+      <p data-laudo-field="material" className="text-[9px] text-zinc-500">
+        Material: {layout.material ?? (exam.material || 'Soro')}
       </p>
       {exam.realizadoPor && (
         <p className="text-[9px] text-zinc-500">Exame realizado por: {exam.realizadoPor}{exam.executorInformado ? ` · Executor: ${exam.executorInformado}` : ''}</p>
@@ -270,13 +273,13 @@ function ExamBlock({ exam, order, equipmentTypes }: { exam: any; order?: any; eq
       {exam.apoioPdfAnexo && (
         <p className="mt-2 text-[10px] font-semibold text-zinc-700">Laudo do laboratório de apoio anexo a este documento.</p>
       )}
-      {exam.methodology && (
-        <p className="text-[9px] text-zinc-500">Método: {exam.methodology}</p>
+      {(layout.methodology ?? exam.methodology) && (
+        <p data-laudo-field="methodology" className="text-[9px] text-zinc-500 whitespace-pre-line">Método: {layout.methodology ?? exam.methodology}</p>
       )}
       {tpl?.header_html && (
         <div
           className="laudo-tpl text-[9.5px] text-zinc-700 whitespace-pre-line mt-2"
-          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderLaudoTemplate(tpl.header_html, ctx)) }}
+          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderLaudoTemplate(limparLayoutLaudo(tpl.header_html), ctx)) }}
         />
       )}
       <div className="mb-3" />
@@ -289,10 +292,10 @@ function ExamBlock({ exam, order, equipmentTypes }: { exam: any; order?: any; eq
             {section.name && (
               <div className="flex items-center gap-2 mb-1">
                 <span className="h-3 w-[3px] bg-cyan-500 rounded-sm" />
-                <span className="text-[11px] font-semibold text-zinc-800">{section.name}</span>
+                <span data-laudo-field={`parameter:${section.rows[0]?.parameterId}`} className="text-[11px] font-semibold text-zinc-800">{campoDoLaudo(layout, section.rows[0])?.section ?? section.name}</span>
               </div>
             )}
-            {white && hasPairs ? <DifferentialTable paired={paired} /> : <StandardTable rows={section.rows} />}
+            {white && hasPairs ? <DifferentialTable paired={paired.map(p => ({ ...p, label: campoDoLaudo(layout, p.pct || p.abs)?.label ?? p.label }))} /> : <StandardTable rows={section.rows.map(r => ({ ...r, designerLabel: campoDoLaudo(layout, r)?.label }))} />}
           </div>
         );
       })}
@@ -465,7 +468,7 @@ export default function LaudoDocument({
           )}
 
           {/* Cabeçalho */}
-          <LabReportHeader companyLogo={companyLogo} secondaryLogo={secondaryLogo} laboratoryName={laboratoryName} laboratorySubtitle={laboratorySubtitle} headerStyle={headerStyle} />
+          <div data-laudo-field="laboratoryName"><LabReportHeader companyLogo={companyLogo} secondaryLogo={secondaryLogo} laboratoryName={lerLayoutLaudo(page.exams[0]?.reportTemplate?.header_html).laboratoryName ?? laboratoryName} laboratorySubtitle={lerLayoutLaudo(page.exams[0]?.reportTemplate?.header_html).laboratorySubtitle ?? laboratorySubtitle} headerStyle={headerStyle} /></div>
 
           {/* Identificação do paciente (repetida em todas as folhas) */}
           <h2 className="text-[17px] font-semibold uppercase tracking-wide mb-2">{order.patientName || 'NOME DO PACIENTE'}</h2>
@@ -548,7 +551,7 @@ export default function LaudoDocument({
             </div>
 
             <div className="border-t border-zinc-300 pt-2 text-[8px] text-zinc-500">
-              <div className="whitespace-pre-line text-left">{footerText || ''}</div>
+              <div data-laudo-field="footerText" className="whitespace-pre-line text-left">{lerLayoutLaudo(page.exams[0]?.reportTemplate?.header_html).footerText ?? (footerText || '')}</div>
             </div>
 
           </div>

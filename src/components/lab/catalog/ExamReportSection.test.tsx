@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ExamReportSection from './ExamReportSection'
+import { lerLayoutLaudo } from '@/lib/laudoDesigner'
 
 const mocks = vi.hoisted(() => ({ from: vi.fn(), insert: vi.fn(), preview: vi.fn(), reload: vi.fn(), pdf: vi.fn() }))
 const template = { id: 'modelo-l003', name: 'Modelo L003', description: 'layout:eas-touros-l003', header_html: '<p>Cabeçalho original</p>', body_html: '', footer_html: '', is_default: false, is_active: true }
@@ -35,21 +36,45 @@ describe('personalização isolada de laudos', () => {
     const onChange = vi.fn()
     render(<ExamReportSection data={data} parameters={parameters} onChange={onChange} laudoName="L003" configureRequest={1} />)
     const formatted = '<p><span style="font-family: Georgia; font-size: 14pt">Texto personalizado</span></p>'
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Texto do laudo' }), { target: { value: formatted } })
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Textos' }), { button: 0, ctrlKey: false })
+    fireEvent.change(screen.getAllByRole('textbox', { name: 'Texto do laudo' })[0], { target: { value: formatted } })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar ao exame' }))
     await waitFor(() => expect(onChange).toHaveBeenCalledExactlyOnceWith({ reportTemplateId: 'copia-l003' }))
     expect(mocks.from).toHaveBeenCalledExactlyOnceWith('lab_report_templates')
-    expect(mocks.insert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ company_id: 'empresa-teste', description: 'layout:eas-touros-l003', header_html: formatted, is_default: false }))
+    expect(mocks.insert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ company_id: 'empresa-teste', description: 'layout:eas-touros-l003', is_default: false }))
+    expect(mocks.insert.mock.lastCall?.[0].header_html).toContain(formatted)
     expect(template.header_html).toBe('<p>Cabeçalho original</p>')
   })
   it('cancelar descarta a personalização sem gravar nem trocar o modelo', async () => {
     const onChange = vi.fn()
     render(<ExamReportSection data={data} parameters={parameters} onChange={onChange} configureRequest={1} />)
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Texto do laudo' }), { target: { value: '<p>Rascunho</p>' } })
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Textos' }), { button: 0, ctrlKey: false })
+    fireEvent.change(screen.getAllByRole('textbox', { name: 'Texto do laudo' })[0], { target: { value: '<p>Rascunho</p>' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(mocks.from).not.toHaveBeenCalled()
     expect(onChange).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Visualizar laudo' }))
     expect(mocks.pdf.mock.lastCall?.[0].exams[0].reportTemplate.id).toBe('modelo-l003')
+  })
+  it('edita o método já cadastrado como apresentação, sem alterar seu valor clínico', async () => {
+    const onChange = vi.fn()
+    const exam = { ...data, methodology: 'Análise Urina por fita' }
+    render(<ExamReportSection data={exam} parameters={parameters} onChange={onChange} configureRequest={1} />)
+    expect((await screen.findByRole('textbox', { name: 'Texto do método' }) as HTMLTextAreaElement).value).toBe('Análise Urina por fita')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Texto do método' }), { target: { value: 'Método personalizado' } })
+    expect(lerLayoutLaudo(mocks.preview.mock.lastCall?.[0].exams[0].reportTemplate.header_html).methodology).toBe('Método personalizado')
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar ao exame' }))
+    await waitFor(() => expect(onChange).toHaveBeenCalledExactlyOnceWith({ reportTemplateId: 'copia-l003' }))
+    expect(lerLayoutLaudo(mocks.insert.mock.lastCall?.[0].header_html).methodology).toBe('Método personalizado')
+    expect(exam.methodology).toBe('Análise Urina por fita')
+  })
+  it('altera o nome do campo apenas no laudo, preservando pH e sua referência', async () => {
+    render(<ExamReportSection data={data} parameters={parameters} onChange={vi.fn()} configureRequest={1} />)
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Campos' }), { button: 0, ctrlKey: false })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome no laudo' }), { target: { value: 'pH urinário' } })
+    const exam = mocks.preview.mock.lastCall?.[0].exams[0]
+    expect(lerLayoutLaudo(exam.reportTemplate.header_html).fields?.['7'].label).toBe('pH urinário')
+    expect(exam.results[0]).toMatchObject({ parameterName: 'pH', value: '0,00', referenceRange: '5,0 a 6,5' })
+    expect(parameters[0]).toMatchObject({ name: 'pH', referenceValues: '5,0 a 6,5' })
   })
 })

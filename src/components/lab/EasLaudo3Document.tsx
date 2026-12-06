@@ -3,6 +3,8 @@ import { semReferencia } from '@/lib/laudoValorTexto'
 import { coletaEasLaudo3 } from '@/lib/easLaudo3'
 import DOMPurify from 'dompurify'
 import { buildLaudoTagContext, renderLaudoTemplate } from '@/utils/laudoTags'
+import { lerLayoutLaudo, limparLayoutLaudo, campoDoLaudo } from '@/lib/laudoDesigner'
+import type { CSSProperties } from 'react'
 
 const sections = ['MÉTODO DE COLETA', 'EXAME FÍSICO', 'EXAME QUÍMICO', 'EXAME MICROSCÓPICO DO SEDIMENTO']
 
@@ -11,14 +13,17 @@ export function EasLaudo3Document({ exam, order }: { exam: any; order: any }) {
   const rows = linhasDoLaudo(exam.results || [])
   const collectedLabel = coletaEasLaudo3(exam, order)
   const ctx = buildLaudoTagContext(order, exam)
+  const layout = lerLayoutLaudo(exam.reportTemplate?.header_html)
   const templateText = (field: 'header_html' | 'body_html' | 'footer_html') => exam.reportTemplate?.[field]
-    ? <div className="laudo-tpl mt-2 whitespace-pre-line text-[10px]" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderLaudoTemplate(exam.reportTemplate[field], ctx)) }} />
+    ? <div className="laudo-tpl mt-2 whitespace-pre-line text-[10px]" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderLaudoTemplate(field === 'header_html' ? limparLayoutLaudo(exam.reportTemplate[field]) : exam.reportTemplate[field], ctx)) }} />
     : null
-  return <section className="eas3-document exame-section">
-    <h3 className="text-center text-base font-bold">URINÁLISE</h3>
-    <div className="mb-2 mt-3 text-xs">SUMÁRIO DE URINA TIPO I
+  return <section className={`eas3-document exame-section ${layout.fontFamily ? 'laudo-custom-font' : ''} ${layout.fontSize ? 'laudo-custom-size' : ''}`} style={{ '--laudo-font-family': layout.fontFamily, '--laudo-font-size': layout.fontSize ? `${layout.fontSize}pt` : undefined } as CSSProperties}>
+    <h3 data-laudo-field="title" className="text-center text-base font-bold">{layout.title ?? 'URINÁLISE'}</h3>
+    <div className="mb-2 mt-3 text-xs"><span data-laudo-field="subtitle">{layout.subtitle ?? 'SUMÁRIO DE URINA TIPO I'}</span>
       <p className="mt-1 text-[9px]">[DATA DA COLETA: {collectedLabel}]</p>
     </div>
+    {layout.material !== undefined && <p data-laudo-field="material" className="text-[9px]">Material: {layout.material}</p>}
+    {layout.methodology !== undefined && <p data-laudo-field="methodology" className="whitespace-pre-line text-[9px]">Método: {layout.methodology}</p>}
     {templateText('header_html')}
     <table className="eas3-table w-full table-fixed text-[11px]">
       <colgroup><col className="w-[30%]" /><col className="w-[40%]" /><col className="w-[30%]" /></colgroup>
@@ -28,9 +33,9 @@ export function EasLaudo3Document({ exam, order }: { exam: any; order: any }) {
         if (!group.length) return null
         return group.map((r: any, i: number) => <tr key={`${section}:${r.parameterId || i}`}>
           <td colSpan={3} className="p-0">
-            {i === 0 && <div className="eas3-section pt-1 font-bold">{section}</div>}
+            {i === 0 && <div data-laudo-field={`parameter:${r.parameterId}`} className="eas3-section pt-1 font-bold">{campoDoLaudo(layout, r)?.section ?? section}</div>}
             <div className="eas3-row">
-              <div className="eas3-label">{section !== sections[0] && <><span>{r.reportLabel || r.parameterName || r.parameterCode}</span><span className="eas3-leader" /></>}</div>
+              <div data-laudo-field={`parameter:${r.parameterId}`} className="eas3-label">{section !== sections[0] && <><span>{campoDoLaudo(layout, r)?.label ?? (r.reportLabel || r.parameterName || r.parameterCode)}</span><span className="eas3-leader" /></>}</div>
               <div className="eas3-value">{r.value === '' || r.value == null ? '—' : String(r.value)}{r.unit && !['-', '—'].includes(r.unit) ? ` ${r.unit}` : ''}</div>
               <div className="eas3-reference">{semReferencia(r.referenceRange) ? '' : r.referenceRange}</div>
             </div>

@@ -30,7 +30,7 @@ export function LaudoTextEditor({ html, onChange }: { html: string; onChange: (h
   ]
   return <div className="overflow-hidden rounded-md border border-border">
     <div className="flex flex-wrap items-center gap-1 border-b border-border bg-muted p-2">
-      {tools.map(t => <Button type="button" key={t.label} size="icon" variant={t.active ? 'secondary' : 'ghost'} title={t.label} aria-label={t.label} className="h-8 w-8" onClick={t.run}><t.icon className="h-4 w-4" /></Button>)}
+      {tools.map(t => <Button type="button" key={t.label} size="icon" variant={t.active ? 'secondary' : 'ghost'} title={t.label} aria-label={t.label} className="h-8 w-8" onMouseDown={e => e.preventDefault()} onClick={t.run}><t.icon className="h-4 w-4" /></Button>)}
       <Select value={editor.getAttributes('textStyle').fontFamily || 'Arial'} onValueChange={v => editor.chain().focus().setFontFamily(v).run()}>
         <SelectTrigger aria-label="Fonte" className="h-8 w-36"><SelectValue /></SelectTrigger>
         <SelectContent>{['Arial', 'Times New Roman', 'Courier New', 'Georgia', 'Verdana'].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>

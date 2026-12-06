@@ -2,6 +2,9 @@
 
 ## Editar Exame — laudos
 
+- [x] Corrigir personalização para carregar e editar título, método, material, nomes dos campos, seções e cabeçalho existentes.
+- [x] Permitir selecionar informações na prévia e ajustar aparência sem alterar dados clínicos; 20 testes passaram e fluxo visual com dados fictícios conferido em computador/celular, incluindo cancelamento e visualização.
+
 - [x] Separar seleção do laudo e abertura da personalização com prévia real.
 - [x] Editar textos, fonte, cabeçalho e rodapé sem mudar modelos compartilhados.
 - [x] Conferir seleção, configuração e visualização com 11 testes; ferramentas de texto conferidas no navegador em computador/celular; manter Salvar Exame.

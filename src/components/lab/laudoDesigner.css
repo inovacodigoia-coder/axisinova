@@ -1,0 +1,9 @@
+.laudo-custom-font, .laudo-custom-font :is(p, td, th, span, h3, .eas3-value, .eas3-reference, .eas3-section) {
+  font-family: var(--laudo-font-family, inherit);
+}
+.laudo-custom-size, .laudo-custom-size :is(p, td, th, span, h3, .eas3-value, .eas3-reference, .eas3-section) {
+  font-size: var(--laudo-font-size, inherit);
+}
+.laudo-custom-size :is(p, td, th, h3) { overflow-wrap: anywhere; }
+.catalog-report-preview [data-laudo-field] { cursor: pointer; }
+.catalog-report-preview [data-laudo-field]:hover { outline: 1px solid hsl(var(--primary)); outline-offset: 2px; }
