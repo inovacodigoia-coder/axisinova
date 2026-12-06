@@ -1,5 +1,12 @@
 # Tarefas
 
+## SIGTAP — demais empresas
+
+- [x] Comparar os 743 exames de 10 outras empresas com os códigos confirmados da LabSaúde, por nome/tipo e sinônimos específicos, sem usar apenas a sigla.
+- [x] Copiar somente o SIGTAP dos exames correspondentes: 560 atualizados, 61 já iguais preservados; demais campos e catálogo LabSaúde intactos.
+- [x] Reler todos os 743 códigos; conferência independente confirmou os mesmos 621 pares exame/código; totais e pendências em docs/sigtap-demais-empresas-2026-12-06.md e .json.
+- [ ] Completar 122 exames sem correspondência segura: depende de validação técnica dos casos pendentes da origem e das diferenças de composição/método; não copiar por sigla.
+
 ## SIGTAP — catálogo LabSaúde
 
 - [x] Conferir os 144 exames na fonte pública indicada, preservando nomes e códigos internos (UniSUS, competência 11/2026).
