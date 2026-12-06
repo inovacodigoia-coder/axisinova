@@ -5,7 +5,9 @@
 - [x] Cadastrar 21 permissões granulares: inativas nas 11 empresas, zero permissões novas nos 45 perfis; hash dos perfis preservado.
 - [x] Controle por empresa em Gestão de Clientes → Configurações → Integrações, exclusivo do Super Admin; matriz comum mostra apenas funções ativas e desmarcadas por padrão.
 - [x] Bloqueio no banco, auditoria e isolamento; 101 testes passaram (42 novos SQL, 50 regressão SQL e 9 de seleção/permissões); lista exata em docs/multi-farmacia-etapa2.md.
-- [ ] Conferir fluxo com login: depende de autorização para conta temporária, sem usar contas reais.
+- [x] Conferir com a conta de teste (testericardo@teste.com, empresa "teste"): entra no sistema, abre Perfis → Editar → Permissões e não vê a seção Multi-Farmácia; as permissões legadas de Farmácia continuam na matriz.
+- [x] Barreira no banco conferida com a mesma conta: listar funções responde vazio e "gerenciar: false"; tentar ativar devolve 403 "Somente Super Admin"; a checagem de permissão devolve falso. 21 funções cadastradas, zero ativações, zero perfis com permissão nova.
+- [ ] Ativar e desativar funções pela tela do Super Admin: depende de autorização para usar a conta Super Admin; nenhuma sessão criada.
 
 ## Multi-farmácia — Etapa 1
 
