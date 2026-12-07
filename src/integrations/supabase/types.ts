@@ -291,6 +291,7 @@ export type Database = {
           created_at: string
           destino: string
           dispensacao_id: string | null
+          farmacia_balcao_id: string | null
           farmacia_contraparte_id: string | null
           farmacia_id: string | null
           farmacia_referencia: string | null
@@ -314,6 +315,7 @@ export type Database = {
           created_at?: string
           destino: string
           dispensacao_id?: string | null
+          farmacia_balcao_id?: string | null
           farmacia_contraparte_id?: string | null
           farmacia_id?: string | null
           farmacia_referencia?: string | null
@@ -336,6 +338,7 @@ export type Database = {
           created_at?: string
           destino?: string
           dispensacao_id?: string | null
+          farmacia_balcao_id?: string | null
           farmacia_contraparte_id?: string | null
           farmacia_id?: string | null
           farmacia_referencia?: string | null
@@ -5598,6 +5601,196 @@ export type Database = {
           },
         ]
       }
+      farmacia_balcao_config: {
+        Row: {
+          alterado_em: string
+          alterado_por: string | null
+          company_id: string
+          documentos_obrigatorios: string[]
+          janela_repeticao_dias: number
+          nao_padronizado: string
+          validade_continuo_dias: number
+          validade_dias: number
+        }
+        ComputedFields: never
+        Insert: {
+          alterado_em?: string
+          alterado_por?: string | null
+          company_id: string
+          documentos_obrigatorios?: string[]
+          janela_repeticao_dias?: number
+          nao_padronizado?: string
+          validade_continuo_dias?: number
+          validade_dias?: number
+        }
+        Update: {
+          alterado_em?: string
+          alterado_por?: string | null
+          company_id?: string
+          documentos_obrigatorios?: string[]
+          janela_repeticao_dias?: number
+          nao_padronizado?: string
+          validade_continuo_dias?: number
+          validade_dias?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farmacia_balcao_config_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      farmacia_balcao_itens: {
+        Row: {
+          company_id: string
+          id: string
+          medicamento_id: string
+          nome: string
+          posologia: string | null
+          quantidade_dispensada: number
+          quantidade_prescrita: number
+          retirada_id: string
+          saldo_antes: number
+          saldo_depois: number
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          id?: string
+          medicamento_id: string
+          nome: string
+          posologia?: string | null
+          quantidade_dispensada: number
+          quantidade_prescrita: number
+          retirada_id: string
+          saldo_antes: number
+          saldo_depois: number
+        }
+        Update: {
+          company_id?: string
+          id?: string
+          medicamento_id?: string
+          nome?: string
+          posologia?: string | null
+          quantidade_dispensada?: number
+          quantidade_prescrita?: number
+          retirada_id?: string
+          saldo_antes?: number
+          saldo_depois?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farmacia_balcao_itens_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_balcao_itens_medicamento_id_fkey"
+            columns: ["medicamento_id"]
+            isOneToOne: false
+            referencedRelation: "farmacia_medicamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_balcao_itens_retirada_id_fkey"
+            columns: ["retirada_id"]
+            isOneToOne: false
+            referencedRelation: "farmacia_balcao_retiradas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      farmacia_balcao_retiradas: {
+        Row: {
+          ator: string
+          company_id: string
+          created_at: string
+          documentos_conferidos: string[]
+          farmacia_id: string
+          id: string
+          patient_id: string
+          prescritor_conselho: string
+          prescritor_nome: string
+          prescritor_numero: string
+          prescritor_uf: string
+          receita_emissao: string
+          receita_origem: string
+          receita_tipo: string
+          terceiro: boolean
+          terceiro_documento: string | null
+          terceiro_nome: string | null
+          uso_continuo: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          ator: string
+          company_id: string
+          created_at?: string
+          documentos_conferidos?: string[]
+          farmacia_id: string
+          id?: string
+          patient_id: string
+          prescritor_conselho: string
+          prescritor_nome: string
+          prescritor_numero: string
+          prescritor_uf: string
+          receita_emissao: string
+          receita_origem: string
+          receita_tipo: string
+          terceiro?: boolean
+          terceiro_documento?: string | null
+          terceiro_nome?: string | null
+          uso_continuo?: boolean
+        }
+        Update: {
+          ator?: string
+          company_id?: string
+          created_at?: string
+          documentos_conferidos?: string[]
+          farmacia_id?: string
+          id?: string
+          patient_id?: string
+          prescritor_conselho?: string
+          prescritor_nome?: string
+          prescritor_numero?: string
+          prescritor_uf?: string
+          receita_emissao?: string
+          receita_origem?: string
+          receita_tipo?: string
+          terceiro?: boolean
+          terceiro_documento?: string | null
+          terceiro_nome?: string | null
+          uso_continuo?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farmacia_balcao_retiradas_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_balcao_retiradas_farmacia_id_fkey"
+            columns: ["farmacia_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_balcao_retiradas_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       farmacia_estoque_minimo: {
         Row: {
           alterado_em: string
@@ -5758,12 +5951,14 @@ export type Database = {
           ativo: boolean
           codigo: number
           company_id: string
+          controlado: boolean
           created_at: string
           created_by: string | null
           custo: number | null
           forma: string | null
           id: string
           nome: string
+          padronizado: boolean
           principio_ativo: string | null
           unidade: string
           updated_at: string
@@ -5774,12 +5969,14 @@ export type Database = {
           ativo?: boolean
           codigo: number
           company_id: string
+          controlado?: boolean
           created_at?: string
           created_by?: string | null
           custo?: number | null
           forma?: string | null
           id?: string
           nome: string
+          padronizado?: boolean
           principio_ativo?: string | null
           unidade?: string
           updated_at?: string
@@ -5789,12 +5986,14 @@ export type Database = {
           ativo?: boolean
           codigo?: number
           company_id?: string
+          controlado?: boolean
           created_at?: string
           created_by?: string | null
           custo?: number | null
           forma?: string | null
           id?: string
           nome?: string
+          padronizado?: boolean
           principio_ativo?: string | null
           unidade?: string
           updated_at?: string
@@ -9630,8 +9829,9 @@ export type Database = {
           tags: string[] | null
           updated_at: string
           work_phone: string | null
+          farmacia__cns: string | null
         }
-        ComputedFields: never
+        ComputedFields: "farmacia__cns"
         Insert: {
           address?: string | null
           address_data?: Json | null
@@ -15652,6 +15852,51 @@ export type Database = {
         Args: { _bancada_id?: string; _exam_id: string }
         Returns: Json
       }
+      farmacia__balcao_cfg: {
+        Args: { _company: string }
+        Returns: {
+          alterado_em: string
+          alterado_por: string | null
+          company_id: string
+          documentos_obrigatorios: string[]
+          janela_repeticao_dias: number
+          nao_padronizado: string
+          validade_continuo_dias: number
+          validade_dias: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "farmacia_balcao_config"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      farmacia__balcao_exigir: {
+        Args: { _farmacia: string }
+        Returns: {
+          allowed_deadline_profile_ids: string[]
+          allowed_profile_ids: string[]
+          allowed_queue_types: string[]
+          company_id: string
+          created_at: string
+          description: string | null
+          endereco: string | null
+          farmacia_atende_id: string | null
+          farmacia_subtipo: string | null
+          id: string
+          is_active: boolean
+          module_overrides: NonNullable<Json>
+          name: string
+          tipo: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "company_sectors"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       farmacia__central: {
         Args: { _company: string }
         Returns: {
@@ -15678,6 +15923,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      farmacia__cns: {
+        Args: {
+          _p: Omit<
+            Database["public"]["Tables"]["patients"]["Row"],
+            Database["public"]["Tables"]["patients"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
       farmacia__local: {
         Args: {
           _f: Omit<
@@ -15687,6 +15941,7 @@ export type Database = {
         }
         Returns: string
       }
+      farmacia__sem_acento: { Args: { _t: string }; Returns: string }
       farmacia__transferir: {
         Args: {
           _company: string
@@ -15703,6 +15958,31 @@ export type Database = {
       }
       farmacia_acesso: { Args: { _farmacia: string }; Returns: boolean }
       farmacia_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      farmacia_balcao_catalogo: {
+        Args: { _farmacia: string; _patient: string }
+        Returns: Json
+      }
+      farmacia_balcao_comprovante: { Args: { _id: string }; Returns: Json }
+      farmacia_balcao_config_obter: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      farmacia_balcao_config_salvar: {
+        Args: { _dados: Json }
+        Returns: undefined
+      }
+      farmacia_balcao_paciente_buscar: {
+        Args: { _farmacia: string; _termo: string }
+        Returns: Json
+      }
+      farmacia_balcao_paciente_criar: {
+        Args: { _dados: Json; _farmacia: string }
+        Returns: string
+      }
+      farmacia_balcao_registrar: {
+        Args: { _dados: Json; _farmacia: string }
+        Returns: string
+      }
       farmacia_catalogo_solicitacao: {
         Args: Record<PropertyKey, never>
         Returns: {

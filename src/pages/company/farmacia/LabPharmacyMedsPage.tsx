@@ -15,7 +15,7 @@ import { Medicamento, useFarmaciaPermissoes, useMedicamentos } from '@/hooks/use
 
 const db = supabase as any
 const brl = (v: number | null) => v == null ? 'Sem custo' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 4 })
-const vazio = { nome: '', principio_ativo: '', apresentacao: '', forma: '', unidade: 'unidade', custo: '' }
+const vazio = { nome: '', principio_ativo: '', apresentacao: '', forma: '', unidade: 'unidade', custo: '', controlado: false, padronizado: true }
 
 export default function LabPharmacyMedsPage() {
   const { itens, loading, reload } = useMedicamentos()
@@ -73,7 +73,7 @@ export default function LabPharmacyMedsPage() {
             {lista.map(m => (
               <TableRow key={m.id}>
                 <TableCell className="font-mono text-sm">{m.codigo}</TableCell>
-                <TableCell><div className="flex items-center gap-2"><Pill className="h-4 w-4 text-primary" /><span className="font-medium">{m.nome}</span>{m.apresentacao && <span className="text-muted-foreground text-sm">{m.apresentacao}</span>}</div></TableCell>
+                <TableCell><div className="flex items-center gap-2"><Pill className="h-4 w-4 text-primary" /><span className="font-medium">{m.nome}</span>{m.apresentacao && <span className="text-muted-foreground text-sm">{m.apresentacao}</span>}{m.controlado && <Badge variant="destructive">Controlado</Badge>}{m.padronizado === false && <Badge variant="outline">Não padronizado</Badge>}</div></TableCell>
                 <TableCell className="text-sm">{m.principio_ativo || '—'}</TableCell>
                 <TableCell className="text-sm">{m.forma || '—'} / {m.unidade}</TableCell>
                 <TableCell className="text-sm">{m.custo == null ? <Badge variant="outline">Sem custo</Badge> : brl(Number(m.custo))}</TableCell>
@@ -85,7 +85,7 @@ export default function LabPharmacyMedsPage() {
                 </TableCell>
                 <TableCell className="text-right space-x-1">
                   {perm.ver && <Button size="sm" variant="ghost" title="Histórico de custo" onClick={() => verHistorico(m)}><History className="h-4 w-4" /></Button>}
-                  {perm.editar && <Button size="sm" variant="ghost" title="Editar" onClick={() => setEdit({ id: m.id, f: { nome: m.nome, principio_ativo: m.principio_ativo || '', apresentacao: m.apresentacao || '', forma: m.forma || '', unidade: m.unidade, custo: m.custo == null ? '' : String(m.custo) } })}><Pencil className="h-4 w-4" /></Button>}
+                  {perm.editar && <Button size="sm" variant="ghost" title="Editar" onClick={() => setEdit({ id: m.id, f: { nome: m.nome, principio_ativo: m.principio_ativo || '', apresentacao: m.apresentacao || '', forma: m.forma || '', unidade: m.unidade, custo: m.custo == null ? '' : String(m.custo), controlado: !!m.controlado, padronizado: m.padronizado !== false } })}><Pencil className="h-4 w-4" /></Button>}
                 </TableCell>
               </TableRow>
             ))}
@@ -104,6 +104,8 @@ export default function LabPharmacyMedsPage() {
                   <Input value={edit.f[k]} inputMode={k === 'custo' ? 'decimal' : undefined} onChange={e => setEdit({ ...edit, f: { ...edit.f, [k]: e.target.value } })} />
                 </div>
               ))}
+              <div className="flex items-center gap-2"><Switch id="med-controlado" checked={edit.f.controlado} onCheckedChange={v => setEdit({ ...edit, f: { ...edit.f, controlado: v } })} /><Label htmlFor="med-controlado">Controlado (Portaria 344)</Label></div>
+              <div className="flex items-center gap-2"><Switch id="med-padronizado" checked={edit.f.padronizado} onCheckedChange={v => setEdit({ ...edit, f: { ...edit.f, padronizado: v } })} /><Label htmlFor="med-padronizado">Padronizado (REMUME)</Label></div>
               <p className="sm:col-span-2 text-xs text-muted-foreground">O código interno é gerado automaticamente. Toda mudança de custo fica no histórico.</p>
             </div>
           )}

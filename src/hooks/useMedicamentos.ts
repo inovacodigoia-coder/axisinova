@@ -12,6 +12,8 @@ export interface Medicamento {
   unidade: string
   custo: number | null
   ativo: boolean
+  controlado?: boolean
+  padronizado?: boolean
 }
 
 export const medicamentoLabel = (m: Pick<Medicamento, 'nome' | 'apresentacao'>) =>

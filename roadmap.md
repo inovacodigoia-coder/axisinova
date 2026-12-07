@@ -6,7 +6,8 @@
 - [x] Dispensação gera movimentação "Dispensação" com saldo antes/depois e referência; históricas sem item ligado ao estoque não geram linha (nada inventado).
 - [x] Destino: internação na Central; atendimento na farmácia que atende o setor do médico (sem farmácia ativa, Central).
 - [x] Teste no navegador com login na empresa "teste" (07/12): seletor Norte+Sul, só Norte sem seletor, solicitação 20 → aprovada parcial 15, envio direto 10 à Sul, estoque baixo, dispensação 15 → 13 nas Movimentações e bloqueios 403 fora do vínculo. Corrigido: a saída da Central era gravada na Unidade. Tudo desligado e dados fictícios apagados.
-- [ ] Retirada por receita na farmácia da UBS (receita, documento, Cartão SUS/CPF, comprovante, terceiros, controlados): aguarda definição do fluxo.
+- [x] Retirada por receita no balcão (Etapa 3B): funções inativas, paciente do cadastro existente, receita/prescritor, checklist, terceiro, uso contínuo, controlado bloqueado, REMUME avisar/bloquear, baixa atômica com "Dispensação" origem Balcão, comprovante e configurações; 8 testes novos.
+- [ ] Conferir a tela de Retirada por receita no navegador com login: aguarda autorização.
 
 ## Multi-farmácia — Etapa 2
 
