@@ -1737,6 +1737,20 @@
       "when": 1796614932895,
       "tag": "0247_farmacia_balcao_receita",
       "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1796615427005,
+      "tag": "0248_farmacia_bi",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1796615506467,
+      "tag": "0249_farmacia_bi_relatorios",
+      "breakpoints": true
     }
   ]
 }

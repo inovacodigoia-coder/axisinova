@@ -159,6 +159,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Relatórios Farmácia', icon: 'BarChart3', path: '/app/farmacia/relatorios', module: 'pharmacy' },
       { label: 'Distribuição Multi-Farmácia', icon: 'RefreshCw', path: '/app/farmacia/distribuicao', module: 'pharmacy' },
       { label: 'Retirada por receita', icon: 'ClipboardList', path: '/app/farmacia/balcao', module: 'pharmacy' },
+      { label: 'BI da Farmácia', icon: 'BarChart3', path: '/app/farmacia/bi', module: 'pharmacy' },
     ],
   },
   {
@@ -258,6 +259,7 @@ export function CompanySidebar({ mobileOpen, onMobileClose, collapsed = false, o
     ...section,
     items: section.items.filter(item => {
       if (!rolloutNavigationAllowed(item.path, almoxEnabled, activeSector?.moduleOverrides)) return false
+      if (item.path === '/app/farmacia/bi') return canAccess('pharmacy', 'view') && farmaciaMulti.tem('bi.ver')
       if (item.path === '/app/farmacia/balcao') return canAccess('pharmacy', 'view') && (farmaciaMulti.tem('balcao.dispensar') || farmaciaMulti.tem('balcao.configurar'))
       if (item.path === '/app/farmacia/distribuicao') return canAccess('pharmacy', 'view') && FUNCOES_DISTRIBUICAO.some(c => farmaciaMulti.tem(c))
       if (item.path === '/app/inovachat') return inovachatVisivel

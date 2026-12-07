@@ -139,6 +139,7 @@ import LabPharmacyPrescriptionsPage from './farmacia/LabPharmacyPrescriptionsPag
 import { PharmacyScope } from '@/components/farmacia/PharmacyScope'
 import FarmaciaDistribuicaoPage from '@/pages/company/farmacia/FarmaciaDistribuicaoPage'
 import FarmaciaBalcaoPage from '@/pages/company/farmacia/FarmaciaBalcaoPage'
+import FarmaciaBiPage from '@/pages/company/farmacia/FarmaciaBiPage'
 import LabSorotecaDashboardPage from './lab/soroteca/LabSorotecaDashboardPage'
 import LabSorotecaStructurePage from './lab/soroteca/LabSorotecaStructurePage'
 import LabSorotecaEntradaPage from './lab/soroteca/LabSorotecaEntradaPage'
@@ -413,6 +414,7 @@ function PortalContent() {
                 <Route path="relatorios" element={<AlmoxarifadoPage pharmacy initialView="movimentos" />} />
                 <Route path="distribuicao" element={<FarmaciaDistribuicaoPage />} />
                 <Route path="balcao" element={<FarmaciaBalcaoPage />} />
+                <Route path="bi" element={<FarmaciaBiPage />} />
               </Route>
 
               {/* Soroteca Module */}

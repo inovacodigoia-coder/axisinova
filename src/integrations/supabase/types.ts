@@ -15897,6 +15897,41 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      farmacia__bi_classe: {
+        Args: {
+          _balcao: string
+          _destino: string
+          _disp: string
+          _origem: string
+          _tipo: string
+        }
+        Returns: string
+      }
+      farmacia__bi_escopo: {
+        Args: { _ativa: string; _farmacia: string }
+        Returns: string[]
+      }
+      farmacia__bi_movs: {
+        Args: { _fim: string; _ids: string[]; _ini: string; _item: string }
+        Returns: {
+          ator: string
+          classe: string
+          contraparte: string
+          created_at: string
+          farmacia_id: string
+          id: string
+          item_id: string
+          quantidade: number
+          referencia: string
+          saldo_antes: number
+          saldo_depois: number
+          sentido: number
+        }[]
+      }
+      farmacia__bi_periodo: {
+        Args: { _ate: string; _de: string }
+        Returns: Record<string, unknown>
+      }
       farmacia__central: {
         Args: { _company: string }
         Returns: {
@@ -15982,6 +16017,45 @@ export type Database = {
       farmacia_balcao_registrar: {
         Args: { _dados: Json; _farmacia: string }
         Returns: string
+      }
+      farmacia_bi_conciliacao: {
+        Args: {
+          _ate: string
+          _ativa: string
+          _de: string
+          _farmacia: string
+          _item?: string
+          _limite?: number
+          _offset?: number
+        }
+        Returns: Json
+      }
+      farmacia_bi_movimentos: {
+        Args: {
+          _ate: string
+          _ativa: string
+          _de: string
+          _exportar?: boolean
+          _farmacia: string
+          _item?: string
+          _limite?: number
+          _offset?: number
+          _tipo?: string
+        }
+        Returns: Json
+      }
+      farmacia_bi_opcoes: { Args: { _ativa: string }; Returns: Json }
+      farmacia_bi_resumo: {
+        Args: {
+          _ate: string
+          _ativa: string
+          _de: string
+          _farmacia: string
+          _granularidade?: string
+          _item?: string
+          _tipo?: string
+        }
+        Returns: Json
       }
       farmacia_catalogo_solicitacao: {
         Args: Record<PropertyKey, never>
