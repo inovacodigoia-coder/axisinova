@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client'
 import { buscarEmBlocos } from '@/lib/buscarEmBlocos'
 import { usePainelOperacionalAcesso } from '@/hooks/usePainelOperacional'
 import { useSorotecaAcesso } from '@/hooks/useSoroteca'
+import { useFarmaciaMulti, FUNCOES_DISTRIBUICAO } from '@/hooks/useFarmaciaMulti'
 import {
   Home, Calendar, UserCheck, FileText, DollarSign, FlaskConical, BarChart3,
   TrendingUp, Users, Settings, Database, Monitor, Building2,
@@ -156,6 +157,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Estoque Farmácia', icon: 'Warehouse', path: '/app/farmacia/estoque', module: 'pharmacy' },
       { label: 'Solicitar ao almoxarifado', icon: 'Package', path: '/app/farmacia/solicitacoes', module: 'pharmacy' },
       { label: 'Relatórios Farmácia', icon: 'BarChart3', path: '/app/farmacia/relatorios', module: 'pharmacy' },
+      { label: 'Distribuição Multi-Farmácia', icon: 'RefreshCw', path: '/app/farmacia/distribuicao', module: 'pharmacy' },
     ],
   },
   {
@@ -243,6 +245,7 @@ export function CompanySidebar({ mobileOpen, onMobileClose, collapsed = false, o
   const biHospitalar = useBiHospitalarAcesso()
   const painelOperacional = usePainelOperacionalAcesso()
   const sorotecaAcesso = useSorotecaAcesso()
+  const farmaciaMulti = useFarmaciaMulti()
 
   const permissaoEspecial = (grupo: string, codigos: string[]) =>
     perfilTemPermissaoEspecial(user?.role, activeProfile, grupo, codigos)
@@ -254,6 +257,7 @@ export function CompanySidebar({ mobileOpen, onMobileClose, collapsed = false, o
     ...section,
     items: section.items.filter(item => {
       if (!rolloutNavigationAllowed(item.path, almoxEnabled, activeSector?.moduleOverrides)) return false
+      if (item.path === '/app/farmacia/distribuicao') return canAccess('pharmacy', 'view') && FUNCOES_DISTRIBUICAO.some(c => farmaciaMulti.tem(c))
       if (item.path === '/app/inovachat') return inovachatVisivel
       if (item.path === '/app/crm') return !!crmAcesso?.ver && permissaoEspecial('crm', ['crm.visualizar'])
       if (item.path === '/app/chat-interno') return !!chatInterno?.ver && activeSector?.moduleOverrides?.[item.path] !== false

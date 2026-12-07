@@ -291,11 +291,18 @@ export type Database = {
           created_at: string
           destino: string
           dispensacao_id: string | null
+          farmacia_contraparte_id: string | null
           farmacia_id: string | null
+          farmacia_remessa_id: string | null
+          farmacia_solicitacao_id: string | null
+          farmacia_tipo: string | null
           id: string
           item_id: string
+          justificativa: string | null
           origem: string
           quantidade: number
+          saldo_antes: number | null
+          saldo_depois: number | null
           setor_id: string | null
           solicitacao_id: string | null
         }
@@ -306,11 +313,18 @@ export type Database = {
           created_at?: string
           destino: string
           dispensacao_id?: string | null
+          farmacia_contraparte_id?: string | null
           farmacia_id?: string | null
+          farmacia_remessa_id?: string | null
+          farmacia_solicitacao_id?: string | null
+          farmacia_tipo?: string | null
           id?: string
           item_id: string
+          justificativa?: string | null
           origem: string
           quantidade: number
+          saldo_antes?: number | null
+          saldo_depois?: number | null
           setor_id?: string | null
           solicitacao_id?: string | null
         }
@@ -320,11 +334,18 @@ export type Database = {
           created_at?: string
           destino?: string
           dispensacao_id?: string | null
+          farmacia_contraparte_id?: string | null
           farmacia_id?: string | null
+          farmacia_remessa_id?: string | null
+          farmacia_solicitacao_id?: string | null
+          farmacia_tipo?: string | null
           id?: string
           item_id?: string
+          justificativa?: string | null
           origem?: string
           quantidade?: number
+          saldo_antes?: number | null
+          saldo_depois?: number | null
           setor_id?: string | null
           solicitacao_id?: string | null
         }
@@ -334,6 +355,13 @@ export type Database = {
             columns: ["dispensacao_id"]
             isOneToOne: false
             referencedRelation: "pharmacy_dispensations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "almox_movimentos_farmacia_contraparte_id_fkey"
+            columns: ["farmacia_contraparte_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
             referencedColumns: ["id"]
           },
           {
@@ -4151,8 +4179,9 @@ export type Database = {
           name: string
           tipo: string
           updated_at: string
+          farmacia__local: string | null
         }
-        ComputedFields: never
+        ComputedFields: "farmacia__local"
         Insert: {
           allowed_deadline_profile_ids?: string[]
           allowed_profile_ids?: string[]
@@ -5556,6 +5585,56 @@ export type Database = {
           },
         ]
       }
+      farmacia_estoque_minimo: {
+        Row: {
+          alterado_em: string
+          alterado_por: string | null
+          company_id: string
+          farmacia_id: string
+          item_id: string
+          minimo: number
+        }
+        ComputedFields: never
+        Insert: {
+          alterado_em?: string
+          alterado_por?: string | null
+          company_id: string
+          farmacia_id: string
+          item_id: string
+          minimo: number
+        }
+        Update: {
+          alterado_em?: string
+          alterado_por?: string | null
+          company_id?: string
+          farmacia_id?: string
+          item_id?: string
+          minimo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farmacia_estoque_minimo_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_estoque_minimo_farmacia_id_fkey"
+            columns: ["farmacia_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_estoque_minimo_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "almox_itens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       farmacia_funcoes: {
         Row: {
           acao: string
@@ -5708,6 +5787,170 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      farmacia_remessas: {
+        Row: {
+          company_id: string
+          created_at: string
+          criado_por: string
+          destino_id: string
+          id: string
+          observacao: string | null
+          origem_id: string
+          solicitacao_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          criado_por: string
+          destino_id: string
+          id?: string
+          observacao?: string | null
+          origem_id: string
+          solicitacao_id?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          criado_por?: string
+          destino_id?: string
+          id?: string
+          observacao?: string | null
+          origem_id?: string
+          solicitacao_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farmacia_remessas_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_remessas_destino_id_fkey"
+            columns: ["destino_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_remessas_origem_id_fkey"
+            columns: ["origem_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_remessas_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "farmacia_solicitacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      farmacia_solicitacao_itens: {
+        Row: {
+          company_id: string
+          id: string
+          item_id: string
+          quantidade: number
+          quantidade_aprovada: number | null
+          solicitacao_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          id?: string
+          item_id: string
+          quantidade: number
+          quantidade_aprovada?: number | null
+          solicitacao_id: string
+        }
+        Update: {
+          company_id?: string
+          id?: string
+          item_id?: string
+          quantidade?: number
+          quantidade_aprovada?: number | null
+          solicitacao_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farmacia_solicitacao_itens_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "almox_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_solicitacao_itens_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "farmacia_solicitacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      farmacia_solicitacoes: {
+        Row: {
+          company_id: string
+          created_at: string
+          decidido_em: string | null
+          decidido_por: string | null
+          farmacia_id: string
+          id: string
+          motivo: string | null
+          observacao: string | null
+          solicitado_por: string
+          status: string
+          urgencia: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          decidido_em?: string | null
+          decidido_por?: string | null
+          farmacia_id: string
+          id?: string
+          motivo?: string | null
+          observacao?: string | null
+          solicitado_por: string
+          status?: string
+          urgencia?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          decidido_em?: string | null
+          decidido_por?: string | null
+          farmacia_id?: string
+          id?: string
+          motivo?: string | null
+          observacao?: string | null
+          solicitado_por?: string
+          status?: string
+          urgencia?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farmacia_solicitacoes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farmacia_solicitacoes_farmacia_id_fkey"
+            columns: ["farmacia_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       farmacia_usuarios: {
         Row: {
@@ -15396,8 +15639,66 @@ export type Database = {
         Args: { _bancada_id?: string; _exam_id: string }
         Returns: Json
       }
+      farmacia__central: {
+        Args: { _company: string }
+        Returns: {
+          allowed_deadline_profile_ids: string[]
+          allowed_profile_ids: string[]
+          allowed_queue_types: string[]
+          company_id: string
+          created_at: string
+          description: string | null
+          endereco: string | null
+          farmacia_subtipo: string | null
+          id: string
+          is_active: boolean
+          module_overrides: NonNullable<Json>
+          name: string
+          tipo: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "company_sectors"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      farmacia__local: {
+        Args: {
+          _f: Omit<
+            Database["public"]["Tables"]["company_sectors"]["Row"],
+            Database["public"]["Tables"]["company_sectors"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      farmacia__transferir: {
+        Args: {
+          _company: string
+          _destino: string
+          _itens: Json
+          _remessa: string
+          _solicitacao: string
+        }
+        Returns: undefined
+      }
+      farmacia__validar_itens: {
+        Args: { _company: string; _itens: Json }
+        Returns: undefined
+      }
       farmacia_acesso: { Args: { _farmacia: string }; Returns: boolean }
       farmacia_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      farmacia_catalogo_solicitacao: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          apresentacao: string
+          categoria: string
+          id: string
+          nome: string
+          unidade: string
+        }[]
+      }
       farmacia_contexto: { Args: Record<PropertyKey, never>; Returns: Json }
       farmacia_dispensar: {
         Args: {
@@ -15420,6 +15721,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      farmacia_estoque_ajustar: {
+        Args: {
+          _delta: number
+          _farmacia: string
+          _item: string
+          _justificativa: string
+        }
+        Returns: undefined
+      }
       farmacia_funcao_definir: {
         Args: { p_ativo: boolean; p_codigo: string; p_company: string }
         Returns: undefined
@@ -15433,14 +15743,48 @@ export type Database = {
         Args: { _dados: Json; _id: string }
         Returns: string
       }
+      farmacia_minimo_definir: {
+        Args: { _farmacia: string; _item: string; _minimo: number }
+        Returns: undefined
+      }
+      farmacia_multi_e_central: { Args: { p_codigo: string }; Returns: boolean }
       farmacia_multi_exigir: { Args: { p_codigo: string }; Returns: undefined }
+      farmacia_multi_minhas_funcoes: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       farmacia_multi_tem_permissao: {
         Args: { p_codigo: string }
         Returns: boolean
       }
+      farmacia_remessa_enviar: {
+        Args: { _destino: string; _itens: Json; _observacao: string }
+        Returns: string
+      }
       farmacia_setor_salvar: {
         Args: { _dados: Json; _id: string }
         Returns: string
+      }
+      farmacia_solicitacao_aprovar: {
+        Args: { _id: string; _itens: Json }
+        Returns: string
+      }
+      farmacia_solicitacao_cancelar: {
+        Args: { _id: string }
+        Returns: undefined
+      }
+      farmacia_solicitacao_criar: {
+        Args: {
+          _farmacia: string
+          _itens: Json
+          _observacao: string
+          _urgencia: string
+        }
+        Returns: string
+      }
+      farmacia_solicitacao_recusar: {
+        Args: { _id: string; _motivo: string }
+        Returns: undefined
       }
       farmacia_status_clinico: {
         Args: { _ocupacao: string }

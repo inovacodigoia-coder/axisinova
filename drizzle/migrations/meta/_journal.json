@@ -1681,6 +1681,13 @@
       "when": 1796582141352,
       "tag": "0239_multi_farmacia_funcoes_inativas",
       "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1796611699618,
+      "tag": "0240_multi_farmacia_distribuicao",
+      "breakpoints": true
     }
   ]
 }
