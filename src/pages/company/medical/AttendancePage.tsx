@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useCompanyContext } from '@/context/CompanyContext'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useScheduling } from '@/context/SchedulingContext'
 import { useRegisters } from '@/context/RegistersContext'
