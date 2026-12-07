@@ -1688,6 +1688,13 @@
       "when": 1796611699618,
       "tag": "0240_multi_farmacia_distribuicao",
       "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1796612371794,
+      "tag": "0241_farmacia_solicitacoes_escopo_ativa",
+      "breakpoints": true
     }
   ]
 }

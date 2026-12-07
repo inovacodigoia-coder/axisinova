@@ -15786,6 +15786,15 @@ export type Database = {
         Args: { _id: string; _motivo: string }
         Returns: undefined
       }
+      farmacia_solicitacoes_listar: {
+        Args: {
+          _farmacia: string
+          _status?: string
+          _unidade?: string
+          _urgencia?: string
+        }
+        Returns: Json
+      }
       farmacia_status_clinico: {
         Args: { _ocupacao: string }
         Returns: {

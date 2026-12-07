@@ -35,7 +35,7 @@ export default function FarmaciaDistribuicaoPage() {
   const abas = [
     (tem('estoque.ver') || tem('alertas.ver') || tem('alertas.configurar') || tem('estoque.ajustar')) && { v: 'estoque', l: 'Estoque' },
     !isCentral && tem('catalogo.ver') && tem('solicitacoes.criar') && { v: 'solicitar', l: 'Solicitar à Central' },
-    (tem('solicitacoes.ver') || tem('solicitacoes.criar') || (isCentral && (tem('solicitacoes.aprovar') || tem('solicitacoes.recusar')))) && { v: 'solicitacoes', l: 'Solicitações' },
+    (tem('solicitacoes.ver') || (isCentral && (tem('solicitacoes.aprovar') || tem('solicitacoes.recusar')))) && { v: 'solicitacoes', l: 'Solicitações' },
     isCentral && tem('envio.criar') && { v: 'remessa', l: 'Envio direto' },
     tem('movimentos.ver') && { v: 'movimentos', l: 'Movimentações' },
   ].filter(Boolean) as { v: string; l: string }[]
@@ -113,13 +113,9 @@ function Solicitacoes({ isCentral, farmaciaId, nomeFarmacia, unidades, podeAprov
   const [recusando, setRecusando] = useState<Sol | null>(null); const [motivo, setMotivo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const carregar = useCallback(async () => {
-    const { linhas } = await buscarEmBlocos<Sol>((de, ate) => {
-      let q = supabase.from('farmacia_solicitacoes').select('id,farmacia_id,urgencia,observacao,status,created_at,motivo,farmacia_solicitacao_itens(id,item_id,quantidade,quantidade_aprovada,almox_itens(nome,unidade))').order('created_at', { ascending: false }).order('id')
-      if (!isCentral) q = q.eq('farmacia_id', farmaciaId); else if (fUnidade !== 'todas') q = q.eq('farmacia_id', fUnidade)
-      if (fStatus !== 'todos') q = q.eq('status', fStatus)
-      if (fUrg !== 'todas') q = q.eq('urgencia', fUrg)
-      return q.range(de, ate) as unknown as PromiseLike<{ data: Sol[] | null; error: unknown }>
-    }, { tela: 'Solicitações da farmácia' })
+    const { data, error } = await supabase.rpc('farmacia_solicitacoes_listar', { _farmacia: farmaciaId, _status: fStatus !== 'todos' ? fStatus : undefined, _urgencia: fUrg !== 'todas' ? fUrg : undefined, _unidade: isCentral && fUnidade !== 'todas' ? fUnidade : undefined })
+    if (error) { toast.error(error.message); return setLista([]) }
+    const linhas = (data as unknown as Sol[]) || []
     setLista(linhas)
   }, [isCentral, farmaciaId, fUnidade, fStatus, fUrg])
   useEffect(() => { carregar() }, [carregar])
