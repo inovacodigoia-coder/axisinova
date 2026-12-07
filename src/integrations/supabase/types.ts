@@ -293,6 +293,7 @@ export type Database = {
           dispensacao_id: string | null
           farmacia_contraparte_id: string | null
           farmacia_id: string | null
+          farmacia_referencia: string | null
           farmacia_remessa_id: string | null
           farmacia_solicitacao_id: string | null
           farmacia_tipo: string | null
@@ -315,6 +316,7 @@ export type Database = {
           dispensacao_id?: string | null
           farmacia_contraparte_id?: string | null
           farmacia_id?: string | null
+          farmacia_referencia?: string | null
           farmacia_remessa_id?: string | null
           farmacia_solicitacao_id?: string | null
           farmacia_tipo?: string | null
@@ -336,6 +338,7 @@ export type Database = {
           dispensacao_id?: string | null
           farmacia_contraparte_id?: string | null
           farmacia_id?: string | null
+          farmacia_referencia?: string | null
           farmacia_remessa_id?: string | null
           farmacia_solicitacao_id?: string | null
           farmacia_tipo?: string | null
@@ -4172,6 +4175,7 @@ export type Database = {
           created_at: string
           description: string | null
           endereco: string | null
+          farmacia_atende_id: string | null
           farmacia_subtipo: string | null
           id: string
           is_active: boolean
@@ -4190,6 +4194,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           endereco?: string | null
+          farmacia_atende_id?: string | null
           farmacia_subtipo?: string | null
           id: string
           is_active?: boolean
@@ -4206,6 +4211,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           endereco?: string | null
+          farmacia_atende_id?: string | null
           farmacia_subtipo?: string | null
           id?: string
           is_active?: boolean
@@ -4220,6 +4226,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_sectors_farmacia_atende_id_fkey"
+            columns: ["farmacia_atende_id"]
+            isOneToOne: false
+            referencedRelation: "company_sectors"
             referencedColumns: ["id"]
           },
         ]
@@ -15649,6 +15662,7 @@ export type Database = {
           created_at: string
           description: string | null
           endereco: string | null
+          farmacia_atende_id: string | null
           farmacia_subtipo: string | null
           id: string
           is_active: boolean
@@ -16693,16 +16707,28 @@ export type Database = {
         }
         Returns: string
       }
-      prescription_create_atendimento: {
-        Args: {
-          _appointment_ref: string
-          _doctor_name: string
-          _items: Json
-          _notes: string
-          _patient_name: string
-        }
-        Returns: string
-      }
+      prescription_create_atendimento:
+        | {
+            Args: {
+              _appointment_ref: string
+              _doctor_name: string
+              _items: Json
+              _notes: string
+              _patient_name: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              _appointment_ref: string
+              _doctor_name: string
+              _items: Json
+              _notes: string
+              _patient_name: string
+              _setor: string
+            }
+            Returns: string
+          }
       somar_dias_uteis: {
         Args: { _company_id: string; _data_inicial: string; _dias: number }
         Returns: string

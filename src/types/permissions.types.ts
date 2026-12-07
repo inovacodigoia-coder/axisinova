@@ -70,6 +70,8 @@ export interface Sector {
   tipo?: 'geral' | 'farmacia'
   farmaciaSubtipo?: 'central' | 'unidade'
   endereco?: string
+  /** Setor comum: farmácia de Unidade que recebe as prescrições de atendimento feitas neste setor. */
+  farmaciaAtendeId?: string | null
   name: string
   companyId: string
   description?: string

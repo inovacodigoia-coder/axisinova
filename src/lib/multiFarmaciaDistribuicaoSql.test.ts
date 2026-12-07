@@ -55,7 +55,8 @@ describe('Etapa 3 — distribuição Central → Unidade (PostgreSQL isolado)', 
       CREATE FUNCTION apoio_auditar() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$;
       CREATE TABLE farmacia_medicamentos(id uuid primary key,company_id uuid,codigo int,ativo boolean,unidade text,custo numeric,apresentacao text);
       CREATE TABLE almox_itens(id uuid primary key,company_id uuid,nome text,categoria text default 'medicamento',medicamento_id uuid,unidade text,ativo boolean,dados_medicamento jsonb default '{}');
-      CREATE TABLE prescriptions(id uuid primary key default gen_random_uuid(),company_id uuid,occupancy_id uuid);
+      CREATE TABLE prescriptions(id uuid primary key default gen_random_uuid(),company_id uuid,occupancy_id uuid,bed_id uuid,patient_name text,origem text default 'leito',appointment_ref text,created_by uuid);
+      CREATE TABLE beds(id uuid primary key,name text);
       CREATE TABLE prescription_items(id uuid primary key default gen_random_uuid(),company_id uuid,prescription_id uuid,medicamento_id uuid,medication text,dose text,quantidade_dispensada numeric);
       CREATE TABLE pharmacy_dispensations(id uuid primary key default gen_random_uuid(),company_id uuid,prescription_id uuid,status text default 'pending',created_at timestamptz default now(),dispensed_by uuid,dispensed_at timestamptz,solicitante text,retirado_por text,setor_solicitante text);
       CREATE TABLE bed_occupancies(id uuid primary key,company_id uuid,hospital_episode_id uuid,patient_id uuid);
@@ -81,6 +82,8 @@ describe('Etapa 3 — distribuição Central → Unidade (PostgreSQL isolado)', 
       SET test.uid='${uCentral}'; SET test.admin='true'; SET test.permissions='true'; SET test.company='${cid}'; SET test.super='true';`)
     for (const p of ['0235', '0236', '0237', '0238', '0239']) await db.exec(migration(p))
     await db.exec(process.env.MIG_0240 && existsSync(process.env.MIG_0240) ? readFileSync(process.env.MIG_0240, 'utf8') : migration('0240'))
+    await db.exec(`CREATE FUNCTION prescription_create_atendimento(_r text,_n text,_d text,_o text,_i jsonb) RETURNS uuid LANGUAGE plpgsql AS $$DECLARE pid uuid; BEGIN SELECT id INTO pid FROM prescriptions WHERE origem='atendimento' AND appointment_ref=_r; IF FOUND THEN RETURN pid; END IF; INSERT INTO prescriptions(company_id,patient_name,origem,appointment_ref) VALUES(get_user_company_id(auth.uid()),_n,'atendimento',_r) RETURNING id INTO pid; INSERT INTO pharmacy_dispensations(company_id,prescription_id) VALUES(get_user_company_id(auth.uid()),pid); RETURN pid; END$$;`)
+    for (const p of ['0241', '0242', '0243']) await db.exec(migration(p))
     norte = (await scalar<string>('select farmacia_setor_salvar(null,$1) v', [JSON.stringify({ name: 'Unidade Norte', farmacia_subtipo: 'unidade' })]))!
     sul = (await scalar<string>('select farmacia_setor_salvar(null,$1) v', [JSON.stringify({ name: 'Unidade Sul', farmacia_subtipo: 'unidade' })]))!
     await db.query(`insert into farmacia_usuarios(company_id,farmacia_id,user_id) values($1,$2,$3),($1,$4,$5),($1,$6,$7)`, [cid, central, uCentral, norte, uNorte, sul, uSul])
@@ -176,5 +179,56 @@ describe('Etapa 3 — distribuição Central → Unidade (PostgreSQL isolado)', 
     await db.query('select farmacia_minimo_definir($1,$2,8)', [norte, itens[6]])
     await fails('select farmacia_minimo_definir($1,$2,8)', [sul, itens[6]], /Sem acesso/)
     expect(await scalar<string>('select minimo::text v from farmacia_estoque_minimo where farmacia_id=$1', [norte])).toBe('8')
+  })
+
+  it('Ver solicitações: Unidade ativa vê só as suas, Central ativa vê todas (no banco)', async () => {
+    await ligar(); await as(uNorte)
+    await db.query('select farmacia_solicitacao_criar($1,\'normal\',null,$2)', [norte, JSON.stringify([{ item_id: itens[0], quantidade: 1 }])])
+    await as(uSul)
+    await db.query('select farmacia_solicitacao_criar($1,\'normal\',null,$2)', [sul, JSON.stringify([{ item_id: itens[0], quantidade: 1 }])])
+    expect(await scalar<number>('select jsonb_array_length(farmacia_solicitacoes_listar($1)) v', [sul])).toBe(1)
+    await fails('select farmacia_solicitacoes_listar($1)', [norte], /Sem acesso/)
+    await as(uCentral)
+    expect(await scalar<number>('select jsonb_array_length(farmacia_solicitacoes_listar($1)) v', [central])).toBe(2)
+    expect(await scalar<number>('select jsonb_array_length(farmacia_solicitacoes_listar($1)) v', [norte])).toBe(1)
+    await ligar(ALL.filter(c => c !== 'farmacia_multi.solicitacoes.ver')); await root()
+    await db.query("update farmacia_funcoes_empresa set ativo=false where funcao_codigo='farmacia_multi.solicitacoes.ver'")
+    await as(uSul)
+    await fails('select farmacia_solicitacoes_listar($1)', [sul], /Função inativa/)
+  })
+
+  it('dispensação gera movimentação Dispensação com saldo antes/depois e nunca deixa saldo negativo', async () => {
+    await root(); await db.query("update farmacia_medicamentos set unidade='un' where id=$1", [med])
+    const pr = await scalar<string>("insert into prescriptions(company_id,patient_name,origem) values($1,'Paciente Fictício','leito') returning id v", [cid])
+    const pi = await scalar<string>("insert into prescription_items(company_id,prescription_id,medicamento_id,medication) values($1,$2,$3,'Med') returning id v", [cid, pr, med])
+    const d = await scalar<string>('insert into pharmacy_dispensations(company_id,prescription_id) values($1,$2) returning id v', [cid, pr])
+    await as(uCentral)
+    await fails('select farmacia_dispensar($1,$2,\'a\',\'b\')', [d, JSON.stringify([{ item_id: pi, quantidade: 101 }])], /Saldo insuficiente/)
+    await db.query('select farmacia_dispensar($1,$2,\'a\',\'b\')', [d, JSON.stringify([{ item_id: pi, quantidade: 3 }])])
+    expect(await saldo('farmacia', itens[0])).toBe(97)
+    await root()
+    const m = (await db.query<{ t: string; a: string; b: string; r: string; f: string }>('select farmacia_tipo t,saldo_antes::text a,saldo_depois::text b,farmacia_referencia r,farmacia_id f from almox_movimentos where dispensacao_id=$1', [d])).rows
+    expect(m).toHaveLength(1)
+    expect(m[0]).toMatchObject({ t: 'dispensacao', a: '100', b: '97', f: central })
+    expect(m[0].r).toContain('Paciente Fictício')
+  })
+
+  it('destino: atendimento vai à Unidade do setor do médico; sem farmácia ativa, Central', async () => {
+    await root()
+    await db.query("insert into company_sectors(id,company_id,name) values('ubs_norte_setor',$1,'UBS Norte'),('sem_farm',$1,'Sem farmácia')", [cid])
+    await db.query("update company_sectors set farmacia_atende_id=$1 where id='ubs_norte_setor'", [norte])
+    await db.query("insert into sector_users values($1,'ubs_norte_setor',$2),($1,'sem_farm',$2)", [uCentral, cid])
+    await fails("update company_sectors set farmacia_atende_id='geral' where id='sem_farm'", [], /inválida/)
+    await as(uCentral)
+    const a = await scalar<string>("select prescription_create_atendimento('ag-a','P',null,null,'[]','ubs_norte_setor') v")
+    const b = await scalar<string>("select prescription_create_atendimento('ag-b','P',null,null,'[]','sem_farm') v")
+    await root()
+    expect(await scalar<string>('select farmacia_id v from pharmacy_dispensations where prescription_id=$1', [a])).toBe(norte)
+    expect(await scalar<string>('select farmacia_id v from pharmacy_dispensations where prescription_id=$1', [b])).toBe(central)
+    await db.query("update company_sectors set is_active=false where id=$1", [norte])
+    await as(uCentral)
+    const c = await scalar<string>("select prescription_create_atendimento('ag-c','P',null,null,'[]','ubs_norte_setor') v")
+    await root()
+    expect(await scalar<string>('select farmacia_id v from pharmacy_dispensations where prescription_id=$1', [c])).toBe(central)
   })
 })

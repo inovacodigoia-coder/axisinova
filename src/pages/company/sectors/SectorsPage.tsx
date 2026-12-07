@@ -409,6 +409,8 @@ function SectorForm({ sector, profiles, companyId, onSave, onCancel }: { sector:
   const [active, setActive] = useState(sector?.isActive ?? true)
   const [tipo, setTipo] = useState<'geral' | 'farmacia'>(sector?.tipo || 'geral')
   const [endereco, setEndereco] = useState(sector?.endereco || '')
+  const [farmaciaAtende, setFarmaciaAtende] = useState(sector?.farmaciaAtendeId || 'central')
+  const farmaciasUnidade = useSectors().filter(s => s.tipo === 'farmacia' && s.farmaciaSubtipo === 'unidade' && s.isActive)
   const [queueTypes, setQueueTypes] = useState<Set<'internal' | 'external'>>(
     new Set(sector?.allowedQueueTypes && sector.allowedQueueTypes.length ? sector.allowedQueueTypes : ['internal', 'external'])
   )
@@ -448,6 +450,7 @@ function SectorForm({ sector, profiles, companyId, onSave, onCancel }: { sector:
         <div className="space-y-1.5"><Label htmlFor="sector-type">Tipo de setor</Label><Select value={tipo} onValueChange={v => setTipo(v as 'geral' | 'farmacia')} disabled={!!sector}><SelectTrigger id="sector-type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="geral">Geral</SelectItem><SelectItem value="farmacia">Farmácia</SelectItem></SelectContent></Select></div>
         {tipo === 'farmacia' && <div className="space-y-1.5"><Label>Subtipo</Label><Input readOnly value={sector?.farmaciaSubtipo === 'central' ? 'Central' : 'Unidade (UBS/posto/outros)'} /></div>}
       </div>
+      {tipo === 'geral' && <div className="space-y-1.5"><Label htmlFor="sector-pharmacy">Farmácia que atende</Label><Select value={farmaciaAtende} onValueChange={setFarmaciaAtende}><SelectTrigger id="sector-pharmacy"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="central">Farmácia Central (padrão)</SelectItem>{farmaciasUnidade.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">Prescrições de atendimento feitas por médicos neste setor vão para esta farmácia. Internação continua na Central.</p></div>}
       {tipo === 'farmacia' && <div className="space-y-1.5"><Label htmlFor="pharmacy-address">Endereço / observação</Label><Input id="pharmacy-address" value={endereco} onChange={e => setEndereco(e.target.value)} /></div>}
       <div>
         <label className="text-sm font-medium">Nome *</label>
@@ -514,6 +517,7 @@ function SectorForm({ sector, profiles, companyId, onSave, onCancel }: { sector:
           onSave({
             id: sector?.id || `sec_${Date.now()}`,
             tipo, farmaciaSubtipo: tipo === 'farmacia' ? sector?.farmaciaSubtipo || 'unidade' : undefined, endereco,
+            farmaciaAtendeId: tipo === 'geral' && farmaciaAtende !== 'central' ? farmaciaAtende : null,
             name, description: desc,
             companyId: companyId || '',
             isActive: active,

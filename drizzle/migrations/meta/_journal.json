@@ -1695,6 +1695,20 @@
       "when": 1796612371794,
       "tag": "0241_farmacia_solicitacoes_escopo_ativa",
       "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1796612494910,
+      "tag": "0242_farmacia_dispensacao_movimentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1796613218774,
+      "tag": "0243_setor_farmacia_que_atende",
+      "breakpoints": true
     }
   ]
 }

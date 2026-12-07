@@ -1,5 +1,13 @@
 # Tarefas
 
+## Multi-farmácia — ajustes da Etapa 3
+
+- [x] "Ver solicitações à Central" com escopo pelo tipo da farmácia ativa, garantido no banco.
+- [x] Dispensação gera movimentação "Dispensação" com saldo antes/depois e referência; históricas sem item ligado ao estoque não geram linha (nada inventado).
+- [x] Destino: internação na Central; atendimento na farmácia que atende o setor do médico (sem farmácia ativa, Central).
+- [ ] Teste no navegador com login na empresa "teste" (Norte+Sul, só Norte, aprovação parcial, envio à Sul, estoque baixo, dispensação): aguarda autorização de sessão.
+- [ ] Retirada por receita na farmácia da UBS (receita, documento, Cartão SUS/CPF, comprovante, terceiros, controlados): aguarda definição do fluxo.
+
 ## Multi-farmácia — Etapa 2
 
 - [x] Cadastrar 21 permissões granulares: inativas nas 11 empresas, zero permissões novas nos 45 perfis; hash dos perfis preservado.

@@ -18,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 interface Item { id: string; nome: string; categoria?: string; unidade: string; apresentacao?: string | null }
 interface SolItem { id: string; item_id: string; quantidade: number; quantidade_aprovada: number | null; almox_itens: { nome: string; unidade: string } | null }
 interface Sol { id: string; farmacia_id: string; urgencia: string; observacao: string | null; status: string; created_at: string; motivo: string | null; farmacia_solicitacao_itens: SolItem[] }
-interface Mov { id: string; created_at: string; item_id: string; quantidade: number; farmacia_id: string; farmacia_tipo: string | null; farmacia_contraparte_id: string | null; dispensacao_id: string | null; saldo_antes: number | null; saldo_depois: number | null; justificativa: string | null; ator: string; farmacia_solicitacao_id: string | null; farmacia_remessa_id: string | null }
+interface Mov { id: string; created_at: string; item_id: string; quantidade: number; farmacia_id: string; farmacia_tipo: string | null; farmacia_contraparte_id: string | null; dispensacao_id: string | null; saldo_antes: number | null; saldo_depois: number | null; justificativa: string | null; ator: string; farmacia_solicitacao_id: string | null; farmacia_remessa_id: string | null; farmacia_referencia: string | null }
 
 const STATUS: Record<string, string> = { pendente: 'Pendente', aprovada: 'Aprovada', aprovada_parcial: 'Aprovada parcialmente', recusada: 'Recusada', cancelada: 'Cancelada' }
 const TIPO: Record<string, string> = { transferencia_enviada: 'Transferência enviada', transferencia_recebida: 'Transferência recebida', dispensacao: 'Dispensação', ajuste: 'Ajuste manual', outro: 'Outro' }
@@ -275,7 +275,7 @@ function Movimentos({ farmaciaId, opcoes, nomeFarmacia }: { farmaciaId: string; 
   const [nomes, setNomes] = useState<Record<string, string>>({})
   useEffect(() => {
     const ini = new Date(`${de}T00:00:00`).toISOString(), fim = new Date(`${ate}T23:59:59.999`).toISOString()
-    buscarEmBlocos<Mov>((a, b) => supabase.from('almox_movimentos').select('id,created_at,item_id,quantidade,farmacia_id,farmacia_tipo,farmacia_contraparte_id,dispensacao_id,saldo_antes,saldo_depois,justificativa,ator,farmacia_solicitacao_id,farmacia_remessa_id')
+    buscarEmBlocos<Mov>((a, b) => supabase.from('almox_movimentos').select('id,created_at,item_id,quantidade,farmacia_id,farmacia_tipo,farmacia_contraparte_id,dispensacao_id,saldo_antes,saldo_depois,justificativa,ator,farmacia_solicitacao_id,farmacia_remessa_id,farmacia_referencia')
       .eq('farmacia_id', alvo).gte('created_at', ini).lte('created_at', fim).order('created_at', { ascending: false }).order('id').range(a, b) as unknown as PromiseLike<{ data: Mov[] | null; error: unknown }>, { tela: 'Movimentações da farmácia' })
       .then(async r => {
         setMovs(r.linhas); setLimitado(r.limitado)
@@ -304,7 +304,7 @@ function Movimentos({ farmaciaId, opcoes, nomeFarmacia }: { farmaciaId: string; 
             <TableCell className="text-sm">{t === 'transferencia_enviada' ? `${nomeFarmacia(m.farmacia_id)} → ${nomeFarmacia(m.farmacia_contraparte_id)}` : t === 'transferencia_recebida' ? `${nomeFarmacia(m.farmacia_contraparte_id)} → ${nomeFarmacia(m.farmacia_id)}` : nomeFarmacia(m.farmacia_id)}</TableCell>
             <TableCell className="text-right tabular-nums text-sm">{m.saldo_antes != null ? `${m.saldo_antes} → ${m.saldo_depois}` : '—'}</TableCell>
             <TableCell className="text-sm">{nomes[m.ator] || '—'}</TableCell>
-            <TableCell className="text-xs text-muted-foreground">{m.farmacia_solicitacao_id ? `Solicitação ${m.farmacia_solicitacao_id.slice(0, 8)}` : m.farmacia_remessa_id ? `Remessa ${m.farmacia_remessa_id.slice(0, 8)}` : m.justificativa || (m.dispensacao_id ? 'Dispensação' : '')}</TableCell>
+            <TableCell className="text-xs text-muted-foreground">{m.farmacia_solicitacao_id ? `Solicitação ${m.farmacia_solicitacao_id.slice(0, 8)}` : m.farmacia_remessa_id ? `Remessa ${m.farmacia_remessa_id.slice(0, 8)}` : m.farmacia_referencia || m.justificativa || (m.dispensacao_id ? 'Dispensação' : '')}</TableCell>
           </TableRow> })}
       </TableBody></Table></Card>
   </div>
