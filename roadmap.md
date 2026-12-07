@@ -8,6 +8,7 @@
 - [x] Conferir com a conta de teste (testericardo@teste.com, empresa "teste"): entra no sistema, abre Perfis → Editar → Permissões e não vê a seção Multi-Farmácia; as permissões legadas de Farmácia continuam na matriz.
 - [x] Barreira no banco conferida com a mesma conta: listar funções responde vazio e "gerenciar: false"; tentar ativar devolve 403 "Somente Super Admin"; a checagem de permissão devolve falso. 21 funções cadastradas, zero ativações, zero perfis com permissão nova.
 - [x] Ativar e desativar funções pela tela do Super Admin (empresa "teste"): ativação e desativação persistem após recarregar; tudo voltou a inativo e a sessão foi encerrada.
+- [x] Matriz do perfil: com 2 funções ligadas a seção aparece e marcar/salvar persiste; desligadas, a seção some. Estado restaurado (zero ativas, zero perfis com permissão nova).
 
 ## Multi-farmácia — Etapa 1
 
