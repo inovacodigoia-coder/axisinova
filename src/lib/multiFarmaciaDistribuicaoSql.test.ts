@@ -83,7 +83,7 @@ describe('Etapa 3 — distribuição Central → Unidade (PostgreSQL isolado)', 
     for (const p of ['0235', '0236', '0237', '0238', '0239']) await db.exec(migration(p))
     await db.exec(process.env.MIG_0240 && existsSync(process.env.MIG_0240) ? readFileSync(process.env.MIG_0240, 'utf8') : migration('0240'))
     await db.exec(`CREATE FUNCTION prescription_create_atendimento(_r text,_n text,_d text,_o text,_i jsonb) RETURNS uuid LANGUAGE plpgsql AS $$DECLARE pid uuid; BEGIN SELECT id INTO pid FROM prescriptions WHERE origem='atendimento' AND appointment_ref=_r; IF FOUND THEN RETURN pid; END IF; INSERT INTO prescriptions(company_id,patient_name,origem,appointment_ref) VALUES(get_user_company_id(auth.uid()),_n,'atendimento',_r) RETURNING id INTO pid; INSERT INTO pharmacy_dispensations(company_id,prescription_id) VALUES(get_user_company_id(auth.uid()),pid); RETURN pid; END$$;`)
-    for (const p of ['0241', '0242', '0243']) await db.exec(migration(p))
+    for (const p of ['0241', '0242', '0243', '0244', '0245']) await db.exec(migration(p))
     norte = (await scalar<string>('select farmacia_setor_salvar(null,$1) v', [JSON.stringify({ name: 'Unidade Norte', farmacia_subtipo: 'unidade' })]))!
     sul = (await scalar<string>('select farmacia_setor_salvar(null,$1) v', [JSON.stringify({ name: 'Unidade Sul', farmacia_subtipo: 'unidade' })]))!
     await db.query(`insert into farmacia_usuarios(company_id,farmacia_id,user_id) values($1,$2,$3),($1,$4,$5),($1,$6,$7)`, [cid, central, uCentral, norte, uNorte, sul, uSul])
@@ -119,8 +119,8 @@ describe('Etapa 3 — distribuição Central → Unidade (PostgreSQL isolado)', 
     expect(await saldo('farmacia')).toBe(96)
     expect(await saldo('farmacia:' + norte)).toBe(4)
     expect(await saldo('farmacia', itens[1])).toBe(90)
-    const movs = await db.query<{ farmacia_tipo: string; saldo_antes: string; saldo_depois: string }>('select farmacia_tipo,saldo_antes::text,saldo_depois::text from almox_movimentos where farmacia_solicitacao_id=$1 and item_id=$2 order by farmacia_tipo', [id, itens[0]])
-    expect(movs.rows).toEqual([{ farmacia_tipo: 'transferencia_enviada', saldo_antes: '100', saldo_depois: '96' }, { farmacia_tipo: 'transferencia_recebida', saldo_antes: '0', saldo_depois: '4' }])
+    const movs = await db.query<{ farmacia_tipo: string; farmacia_id: string; saldo_antes: string; saldo_depois: string }>('select farmacia_tipo,farmacia_id,saldo_antes::text,saldo_depois::text from almox_movimentos where farmacia_solicitacao_id=$1 and item_id=$2 order by farmacia_tipo', [id, itens[0]])
+    expect(movs.rows).toEqual([{ farmacia_tipo: 'transferencia_enviada', farmacia_id: central, saldo_antes: '100', saldo_depois: '96' }, { farmacia_tipo: 'transferencia_recebida', farmacia_id: norte, saldo_antes: '0', saldo_depois: '4' }])
     await as(uCentral)
     await fails('select farmacia_solicitacao_aprovar($1,null)', [id], /não está pendente/)
   })

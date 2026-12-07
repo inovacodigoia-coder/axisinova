@@ -1709,6 +1709,27 @@
       "when": 1796613218774,
       "tag": "0243_setor_farmacia_que_atende",
       "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1796614293574,
+      "tag": "0244_farmacia_movimento_origem_central",
+      "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1796614381025,
+      "tag": "0245_farmacia_guarda_campos_seguros",
+      "breakpoints": true
+    },
+    {
+      "idx": 246,
+      "version": "7",
+      "when": 1796614533161,
+      "tag": "0246_limpa_roteiro_multi_farmacia_teste",
+      "breakpoints": true
     }
   ]
 }

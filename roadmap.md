@@ -5,7 +5,7 @@
 - [x] "Ver solicitações à Central" com escopo pelo tipo da farmácia ativa, garantido no banco.
 - [x] Dispensação gera movimentação "Dispensação" com saldo antes/depois e referência; históricas sem item ligado ao estoque não geram linha (nada inventado).
 - [x] Destino: internação na Central; atendimento na farmácia que atende o setor do médico (sem farmácia ativa, Central).
-- [ ] Teste no navegador com login na empresa "teste" (Norte+Sul, só Norte, aprovação parcial, envio à Sul, estoque baixo, dispensação): aguarda autorização de sessão.
+- [x] Teste no navegador com login na empresa "teste" (07/12): seletor Norte+Sul, só Norte sem seletor, solicitação 20 → aprovada parcial 15, envio direto 10 à Sul, estoque baixo, dispensação 15 → 13 nas Movimentações e bloqueios 403 fora do vínculo. Corrigido: a saída da Central era gravada na Unidade. Tudo desligado e dados fictícios apagados.
 - [ ] Retirada por receita na farmácia da UBS (receita, documento, Cartão SUS/CPF, comprovante, terceiros, controlados): aguarda definição do fluxo.
 
 ## Multi-farmácia — Etapa 2
@@ -24,7 +24,7 @@
 - [x] Isolar saldos e dispensações no banco; recebimentos do Almoxarifado sempre na Central; baixa atômica pela farmácia ativa, sem repetição nem saldo negativo.
 - [x] Atualizar Setores, Usuários e rotas da Farmácia com seleção compartilhada e bloqueio por vínculo; catálogo clínico permanece compartilhado, saldo físico é segregado.
 - [x] Testar regras e isolamento: 79 testes passaram (41 regras SQL + 4 seleção/bloqueio + 34 regressão), sem dados operacionais de teste. Conferência em docs/multi-farmacia-etapa1.md.
-- [ ] Conferir fluxo completo com login: aguarda autorização para conta temporária; nenhuma sessão criada.
+- [x] Conferir fluxo completo com login: feito no roteiro da Etapa 3 (07/12).
 - [ ] Validar destino das novas prescrições: usar Central provisoriamente; escolha pelo prescritor depende da resposta.
 
 ## SIGTAP — demais empresas

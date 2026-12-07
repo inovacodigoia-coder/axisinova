@@ -1,0 +1,18 @@
+SET LOCAL session_replication_role = replica;
+DELETE FROM public.bi_consumo_itens WHERE company_id='b27ff7fd-aa7f-4272-b59a-ce9735af6e5d' AND detalhes->>'dispensacao_id'='11111111-0000-4000-8000-000000000004';
+DELETE FROM public.almox_movimentos WHERE company_id='b27ff7fd-aa7f-4272-b59a-ce9735af6e5d' AND item_id='11111111-0000-4000-8000-000000000002';
+DELETE FROM public.almox_saldos WHERE company_id='b27ff7fd-aa7f-4272-b59a-ce9735af6e5d' AND item_id='11111111-0000-4000-8000-000000000002';
+DELETE FROM public.farmacia_estoque_minimo WHERE item_id='11111111-0000-4000-8000-000000000002';
+DELETE FROM public.farmacia_remessas WHERE company_id='b27ff7fd-aa7f-4272-b59a-ce9735af6e5d' AND destino_id IN ('rt_farm_norte','rt_farm_sul');
+DELETE FROM public.farmacia_solicitacao_itens WHERE item_id='11111111-0000-4000-8000-000000000002';
+DELETE FROM public.farmacia_solicitacoes WHERE company_id='b27ff7fd-aa7f-4272-b59a-ce9735af6e5d' AND farmacia_id IN ('rt_farm_norte','rt_farm_sul');
+DELETE FROM public.pharmacy_dispensations WHERE id='11111111-0000-4000-8000-000000000004';
+DELETE FROM public.prescription_items WHERE prescription_id='11111111-0000-4000-8000-000000000003';
+DELETE FROM public.prescriptions WHERE id='11111111-0000-4000-8000-000000000003';
+DELETE FROM public.almox_itens WHERE id='11111111-0000-4000-8000-000000000002';
+DELETE FROM public.farmacia_medicamentos WHERE id='11111111-0000-4000-8000-000000000001';
+DELETE FROM public.farmacia_usuarios WHERE farmacia_id IN ('rt_farm_norte','rt_farm_sul');
+DELETE FROM public.sector_users WHERE sector_id IN ('rt_farm_norte','rt_farm_sul');
+DELETE FROM public.company_sectors WHERE id IN ('rt_farm_norte','rt_farm_sul') AND company_id='b27ff7fd-aa7f-4272-b59a-ce9735af6e5d';
+DELETE FROM public.access_profiles WHERE id IN ('rt_prof_unidade','rt_prof_central') AND company_id='b27ff7fd-aa7f-4272-b59a-ce9735af6e5d';
+UPDATE public.company_sectors SET allowed_profile_ids='{}' WHERE id='farmacia_central_b27ff7fdaa7f4272b59ace9735af6e5d';
