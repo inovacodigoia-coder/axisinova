@@ -290,6 +290,10 @@
   }
   body.printing-laudo #laudo-print-root .laudo-footer {
     margin-top: 5mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-before: avoid !important;
+    page-break-before: avoid !important;
   }
   body.printing-laudo #laudo-print-root .laudo-footer > div {
     margin-bottom: 3mm !important;
@@ -322,6 +326,16 @@
   }
 }
 
+
+/* Preview and PDF use the same geometry as the browser's A4 print sheet. */
+.laudo-page {
+  width: 210mm !important;
+  min-height: 296.5mm !important;
+  padding: 12mm !important;
+  box-sizing: border-box !important;
+}
+.laudo-page .laudo-footer { margin-top: 5mm !important; flex-shrink: 0; }
+.laudo-page .laudo-footer > div { margin-bottom: 3mm !important; }
 
 .corte-linha {
   border-top: 1px dashed currentColor;

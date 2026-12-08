@@ -12,6 +12,7 @@ import { EasLaudo3Document } from './EasLaudo3Document';
 import { coletaEasLaudo3, isEasLaudo3 } from '@/lib/easLaudo3';
 import { lerLayoutLaudo, limparLayoutLaudo, campoDoLaudo } from '@/lib/laudoDesigner';
 import './laudoDesigner.css';
+import { medirDivisoesLaudo } from '@/lib/laudoPaginacao';
 
 
 interface LaudoDocumentProps {
@@ -372,7 +373,7 @@ export default function LaudoDocument({
   // Exames marcados como "laudo em folha exclusiva" saem sozinhos em uma página.
   // Quando não é folha exclusiva, os exames são paginados por altura estimada para
   // que TODA página impressa tenha cabeçalho e rodapé completos.
-  const pages = React.useMemo(() => {
+  const estimatedPages = React.useMemo(() => {
     /** Altura útil aproximada (px) para os exames em uma folha A4 com cabeçalho + rodapé. */
     const CONTENT_BUDGET = 470;
 
@@ -442,17 +443,39 @@ export default function LaudoDocument({
     groups.sort((a, b) => a.order - b.order || a.workbench.localeCompare(b.workbench));
     return groups;
   }, [order.exams]);
-
-
-
-  
+  const documentRef = React.useRef<HTMLDivElement>(null);
+  const [measuredPages, setMeasuredPages] = React.useState<typeof estimatedPages | null>(null);
+  const pages = measuredPages || estimatedPages;
+  React.useLayoutEffect(() => { setMeasuredPages(null); }, [estimatedPages]);
+  React.useLayoutEffect(() => {
+    const root = documentRef.current;
+    if (!root) return;
+    let active = true;
+    const measure = () => {
+      if (!active) return;
+      const divisions = medirDivisoesLaudo(root);
+      if (!divisions.some(counts => counts.length > 1)) return;
+      setMeasuredPages(pages.flatMap((page, index) => {
+        let start = 0;
+        return (divisions[index] || [page.exams.length]).map(count => {
+          const exams = page.exams.slice(start, start + count);
+          start += count;
+          return { ...page, exams };
+        });
+      }));
+    };
+    measure();
+    root.addEventListener('load', measure, true);
+    document.fonts?.ready.then(measure);
+    return () => { active = false; root.removeEventListener('load', measure, true); };
+  }, [pages, equipmentTypes, laboratoryName, laboratorySubtitle, headerStyle, institutionalWarning, footerText, technicalResponsible]);
 
   const doctorLine = order.doctorName
     ? `${order.doctorName}${order.doctorCRM ? ` — ${order.doctorCRM}` : ''}`
     : (order as any).requestingDoctor || '—';
 
   return (
-    <div className="laudo-print-wrapper flex flex-col gap-6 print:gap-0">
+    <div ref={documentRef} className="laudo-print-wrapper flex flex-col gap-6 print:gap-0">
       {(pages.length ? pages : [{ workbench: 'Geral', order: 0, exams: [] }]).map((page, pageIdx) => (
         <div
           key={page.workbench + pageIdx}
@@ -590,6 +613,12 @@ export default function LaudoDocument({
           .exame-section {
             break-inside: avoid;
             page-break-inside: avoid;
+          }
+          .laudo-footer {
+            break-inside: avoid;
+            page-break-inside: avoid;
+            break-before: avoid;
+            page-break-before: avoid;
           }
         }
       `}</style>
