@@ -83,7 +83,7 @@ export function hematologyReady(
   isOptional: (param: ResolvedParam) => boolean = () => false,
 ) {
   const hemogram = params.some(p => /leucocit|\bwbc\b/.test(normalizeText(p.name))) && params.some(p => differentialCell(p))
-  const required = (hemogram ? params.filter(p => !differentialCell(p)) : params).filter(p => !isOptional(p))
+  const required = (hemogram ? params.filter(p => !differentialCell(p)) : params).filter(p => !p.optional && !isOptional(p))
   return params.length > 0 && required.every(p => valueOf(p.id).trim() !== '')
 }
 

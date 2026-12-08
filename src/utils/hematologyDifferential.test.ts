@@ -7,6 +7,30 @@ const params: ResolvedParam[] = names.map((name, i) => ({ id: String(i), name, u
 const received = { '0': '4880', '1': '68', '3': '27,8', '4': '2', '5': '0', '6': '2,2', '8': '107' }
 
 describe('regra única da diferencial', () => {
+  it('EAS conclui com Observações vazio quando Obrig está desmarcado, inclusive com a regra da caneta', () => {
+    const eas = buildExamParams({ name: 'EAS', parameters: [
+      { id: 'b', name: 'Bactérias / Outros', isMandatory: true },
+      { id: 'obs', name: 'Observações', type: 'selection', isMandatory: false },
+    ] }, 'EAS', {})
+    expect(eas.find(p => p.id === 'obs')?.optional).toBe(true)
+    const valueOf = (id: string) => id === 'b' ? 'Ausente' : '   '
+    expect(hematologyReady(eas, valueOf)).toBe(true)
+    expect(hematologyReady(eas, valueOf, () => false)).toBe(true)
+  })
+  it('EAS não conclui se um campo com Obrig marcado estiver vazio', () => {
+    const eas = buildExamParams({ name: 'EAS', parameters: [
+      { id: 'b', name: 'Bactérias / Outros', isMandatory: true },
+      { id: 'obs', name: 'Observações', isMandatory: false },
+    ] }, 'EAS', {})
+    expect(hematologyReady(eas, id => id === 'obs' ? 'Cristais presentes' : '')).toBe(false)
+  })
+  it('Observações com Obrig marcado continua exigido, sem exceção pelo nome', () => {
+    const eas = buildExamParams({ name: 'EAS', parameters: [
+      { id: 'b', name: 'Bactérias / Outros', isMandatory: true },
+      { id: 'obs', name: 'Observações', isMandatory: true },
+    ] }, 'EAS', {})
+    expect(hematologyReady(eas, id => id === 'b' ? 'Ausente' : '')).toBe(false)
+  })
   it('mantém bastonete vazio, basófilo 2,2/107 e soma 100; campos vazios não bloqueiam', () => {
     const r = resolveDifferential(params, received, received)
     expect(r.values['2']).toBeUndefined()
