@@ -16,6 +16,7 @@ import { resolveCompanyId } from '@/utils/companyId'
 import { buildExamParams, evaluateFormula, findCatalogExam, normalizeText, type ResolvedParam } from '@/utils/examParameters'
 import { supabase } from '@/integrations/supabase/client'
 import { ajusteDiferencial3Partes } from '@/utils/ajusteDiferencial3Partes'
+import { ajusteDiferencial5Partes } from '@/utils/ajusteDiferencial5Partes'
 import { equipamentoVisivelParaEmpresa } from '@/lib/equipamentoVisivel'
 import { differentialCell, differentialPercent, isAbsolute, resolveDifferential, hematologyReady } from '@/utils/hematologyDifferential'
 import { InstrumentGraphicsSection } from '@/components/lab/analise/InstrumentGraphicsSection'
@@ -290,12 +291,13 @@ export default function LabHematologiaPage() {
   // Valores do aparelho em parâmetros ocultos (ex.: MID e Granulócitos do contador 3 partes), por nome
   const [ocultosAparelho, setOcultosAparelho] = useState<Record<string, string>>({})
   const [hemo3pAtiva, setHemo3pAtiva] = useState(false)
+  const [hemo5pAtiva, setHemo5pAtiva] = useState(false)
   useEffect(() => {
     const cid = resolveCompanyId(user?.companyId)
     if (!cid) return
     let ok = true
-    supabase.from('lab_settings').select('hemo3p_estimativa_ativa').eq('company_id', cid).maybeSingle()
-      .then(({ data }: any) => { if (ok) setHemo3pAtiva(!!data?.hemo3p_estimativa_ativa) })
+    supabase.from('lab_settings').select('hemo3p_estimativa_ativa, hemo5p_regra_ativa').eq('company_id', cid).maybeSingle()
+      .then(({ data }: any) => { if (ok) { setHemo3pAtiva(!!data?.hemo3p_estimativa_ativa); setHemo5pAtiva(!!data?.hemo5p_regra_ativa) } })
     return () => { ok = false }
   }, [user?.companyId])
   const [saving, setSaving] = useState(false)
@@ -586,15 +588,17 @@ export default function LabHematologiaPage() {
   // A empresa libera o recurso; o tipo do aparelho decide a regra (3 partes x 5 partes).
   // O original continua salvo em instrument_value e qualquer digitação manual pausa o ajuste.
   const ajuste3pAtivo = hemo3pAtiva && String(selectedEquipment?.differential_type || '').startsWith('3')
+  // 5 partes (empresa liberada): diferencial real do aparelho, bastonetes 0 e absolutos pela fórmula.
+  const ajuste5pAtivo = hemo5pAtiva && String(selectedEquipment?.differential_type || '').startsWith('5')
   const { diffInstrument, ajusteAplicado, estimados } = useMemo(() => {
     const inst: Record<string, string> = Object.fromEntries(resolvedParams.filter(p => rawInstrumentValues[formKeyOfParam(p)] != null).map(p => [p.id, rawInstrumentValues[formKeyOfParam(p)]]))
     const porNome = (re: RegExp) => Object.entries(ocultosAparelho).find(([n]) => re.test(normalizeText(n)) && !/absolut/.test(normalizeText(n)))?.[1]
     const r = ajuste3pAtivo
       ? ajusteDiferencial3Partes(resolvedParams, inst, { midPct: porNome(/\bmid\b/), granPct: porNome(/granul/) })
       : null
-    const valores = r?.status === 'aplicado' ? r.valores : null
+    const valores = r?.status === 'aplicado' ? r.valores : (ajuste5pAtivo ? ajusteDiferencial5Partes(resolvedParams, inst) : null)
     return { diffInstrument: valores ? { ...inst, ...valores } : inst, ajusteAplicado: !!valores, estimados: new Set(Object.keys(valores || {})) }
-  }, [resolvedParams, rawInstrumentValues, ocultosAparelho, ajuste3pAtivo])
+  }, [resolvedParams, rawInstrumentValues, ocultosAparelho, ajuste3pAtivo, ajuste5pAtivo])
 
   // Calcula automaticamente os parâmetros com fórmula do catálogo
   useEffect(() => {
@@ -607,7 +611,7 @@ export default function LabHematologiaPage() {
     const diffRes = resolveDifferential(resolvedParams, Object.fromEntries(resolvedParams.map(p => [p.id, values[formKeyOfParam(p)] || ''])), diffInstrument)
     const differential = diffRes.values
     // Somente em aparelho de 3 partes liberado: lâmina ou estimativa → absolutos sempre pela fórmula
-    const absPelaFormula = ajuste3pAtivo && (ajusteAplicado || diffRes.manual)
+    const absPelaFormula = (ajuste3pAtivo && (ajusteAplicado || diffRes.manual)) || ajuste5pAtivo
     resolvedParams.forEach((param) => {
       if (differentialPercent(param)) {
         const key = formKeyOfParam(param)
@@ -621,7 +625,7 @@ export default function LabHematologiaPage() {
       if (computed && values[key] !== computed) updates[key] = computed
     })
     if (Object.keys(updates).length > 0) setValues((current) => ({ ...current, ...updates }))
-  }, [values, resolvedParams, instrumentKeys, rawInstrumentValues, examStatus, diffInstrument, ajuste3pAtivo, ajusteAplicado])
+  }, [values, resolvedParams, instrumentKeys, rawInstrumentValues, examStatus, diffInstrument, ajuste3pAtivo, ajuste5pAtivo, ajusteAplicado])
 
   const getValue = (key: string) => values[key] ?? ''
   const setValue = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }))

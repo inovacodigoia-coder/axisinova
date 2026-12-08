@@ -8601,6 +8601,7 @@ export type Database = {
           hemo3p_limite_mid: number
           hemo3p_nota_laudo: boolean
           hemo3p_sem_limites: boolean
+          hemo5p_regra_ativa: boolean
           hospital_label_config: NonNullable<Json>
           id: string
           lab_name: string | null
@@ -8659,6 +8660,7 @@ export type Database = {
           hemo3p_limite_mid?: number
           hemo3p_nota_laudo?: boolean
           hemo3p_sem_limites?: boolean
+          hemo5p_regra_ativa?: boolean
           hospital_label_config?: NonNullable<Json>
           id?: string
           lab_name?: string | null
@@ -8716,6 +8718,7 @@ export type Database = {
           hemo3p_limite_mid?: number
           hemo3p_nota_laudo?: boolean
           hemo3p_sem_limites?: boolean
+          hemo5p_regra_ativa?: boolean
           hospital_label_config?: NonNullable<Json>
           id?: string
           lab_name?: string | null
