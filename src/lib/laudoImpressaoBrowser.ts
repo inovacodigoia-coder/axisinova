@@ -29,7 +29,7 @@ export async function prepararImpressaoLaudo(source: HTMLElement): Promise<HTMLI
     }
     #laudo-print-root .laudo-page {
       display: block !important; width: 210mm !important; min-height: 0 !important;
-      height: auto !important; margin: 0 !important; padding: 12mm !important;
+      height: auto !important; margin: 0 !important; padding: 12mm 12mm 8mm !important;
       box-shadow: none !important; overflow: visible !important;
       break-after: auto !important; page-break-after: auto !important;
     }

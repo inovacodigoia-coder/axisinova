@@ -319,7 +319,7 @@
   }
   body.printing-lab-report #lab-report-print-root .lab-report-page {
     width: 210mm !important;
-    padding: 12mm !important;
+    padding: 12mm 12mm 8mm !important;
     margin: 0 auto !important;
     box-shadow: none !important;
     box-sizing: border-box !important;
@@ -331,7 +331,7 @@
 .laudo-page {
   width: 210mm !important;
   min-height: 296.5mm !important;
-  padding: 12mm !important;
+  padding: 12mm 12mm 8mm !important;
   box-sizing: border-box !important;
 }
 .laudo-page .laudo-footer { margin-top: 5mm !important; flex-shrink: 0; }
