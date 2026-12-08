@@ -1765,6 +1765,13 @@
       "when": 1796751831695,
       "tag": "0251_hemo5p_regra_labsaude",
       "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1796753960610,
+      "tag": "0252_hemograma_regras_automaticas_empresas_novas",
+      "breakpoints": true
     }
   ]
 }
