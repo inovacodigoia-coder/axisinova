@@ -1,0 +1,51 @@
+# Template for the existing NGINX behind the HTTPS reverse proxy.
+# Set PARTNER_UPSTREAM_HOST to the existing API upstream host (hostname only).
+# Render ONLY this variable: envsubst '${PARTNER_UPSTREAM_HOST}'. Never expand NGINX variables.
+# Keep the existing listener/server_name and verified real-IP settings when integrating.
+server {
+    listen 80;
+    server_name parceirosapi.inovacodigoia.com.br;
+    server_tokens off;
+    client_max_body_size 512k;
+    add_header Cache-Control "no-store" always;
+
+    location = /healthz {
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Only the three advertised partner functions; status reference uses the API's exact alphabet.
+    location ~ "^/functions/v1/(oauth-token|list-exams-for-integration|partner-orders(?:/[A-Za-z0-9._-]{1,64})?)$" {
+        resolver 1.1.1.1 1.0.0.1 valid=300s;
+        set $partner_upstream "${PARTNER_UPSTREAM_HOST}";
+        proxy_pass https://$partner_upstream$request_uri;
+        proxy_ssl_server_name on;
+        proxy_ssl_name $partner_upstream;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_set_header Host $partner_upstream;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header Content-Type $http_content_type;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # Never let callers inject platform-owned IP hints. Real IP behind the proxy
+        # needs a verified trust chain; do NOT trust arbitrary CF-Connecting-IP here.
+        proxy_set_header sb-forwarded-for "";
+        proxy_set_header CF-Connecting-IP "";
+        proxy_hide_header Sb-Gateway-Version;
+        proxy_hide_header Sb-Project-Ref;
+        proxy_hide_header Sb-Request-Id;
+        proxy_hide_header X-Sb-Edge-Region;
+        proxy_hide_header X-Served-By;
+        proxy_hide_header Server;
+        proxy_hide_header Cache-Control;
+        proxy_hide_header Set-Cookie;
+        proxy_intercept_errors off;
+        proxy_cache off;
+        proxy_connect_timeout 10s;
+        proxy_read_timeout 30s;
+        # Retry-After MUST pass through unchanged, including on HTTP 429.
+    }
+
+    location / { return 404; }
+}

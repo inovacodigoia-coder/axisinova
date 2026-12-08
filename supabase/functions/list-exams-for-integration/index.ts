@@ -1,3 +1,4 @@
+import { respostaLimite } from '../_shared/partnerHttp.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { authenticateIntegration } from '../_shared/integrationAuth.ts'
@@ -10,7 +11,7 @@ import {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   })
 
 Deno.serve(async (req) => {
@@ -32,7 +33,11 @@ Deno.serve(async (req) => {
   }
   if (auth.isSandbox && auth.partnerId) {
     const limite = await consumirLimites(supabase, [{ regra: 'list_exams_parceiro', chave: `hml:${auth.partnerId}` }])
-    if (!limite.permitido) return json({ error: 'RATE_LIMITED', message: mensagemLimite(limite.retryAfter) }, 429)
+    if (!limite.permitido) {
+      const res = respostaLimite(limite.retryAfter, mensagemLimite(limite.retryAfter), corsHeaders)
+      emSegundoPlano(gravarLog(supabase, linhaDeLog(ctx, 429, 'RATE_LIMITED')))
+      return res
+    }
     const url = new URL(req.url)
     const page = Math.max(1, Number(url.searchParams.get('page')) || 1)
     const { data, error } = await supabase.from('partner_sandbox_catalogo').select('codigo,nome').eq('company_id', auth.companyId).order('codigo').range((page - 1) * 1000, page * 1000 - 1)
@@ -49,9 +54,7 @@ Deno.serve(async (req) => {
   let res: Response
   const limite = await consumirLimites(supabase, [{ regra: 'list_exams_parceiro', chave: auth.partnerId }])
   if (!limite.permitido) {
-    res = new Response(JSON.stringify({ error: 'RATE_LIMITED', code: 'RATE_LIMITED', message: mensagemLimite(limite.retryAfter), retry_after: limite.retryAfter }), {
-      status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': String(limite.retryAfter) },
-    })
+    res = respostaLimite(limite.retryAfter, mensagemLimite(limite.retryAfter), corsHeaders)
   } else {
     try {
       res = await listar(req, supabase, auth.companyId)

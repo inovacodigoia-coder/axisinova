@@ -44,7 +44,7 @@ export const API_INFO = {
   version: '1.0.0',
   description:
     'API do sistema de gestão clínica e laboratorial AxisInova. Endpoints de plataforma (Edge Functions), procedures do banco (RPC) e acesso a dados via REST com RLS por empresa.',
-  updatedAt: '2026-12-05',
+  updatedAt: '2026-12-08',
 }
 
 // Host oficial da API. O domínio do site serve apenas o app web e não roteia
@@ -68,7 +68,7 @@ export const API_GROUPS: ApiGroup[] = [
   {
     tag: 'homologacao-parceiros',
     description: `Homologação independente por empresa: ativação exclusiva do Super Admin, credenciais, catálogo e pedidos fictícios separados da produção. Tela em Parceiros → Homologação; resultados registrados sem tokens, segredos ou dados clínicos. ${DEFAULT_PARTNER_DOCUMENTATION.regrasHomologacao.join(' ')}`,
-    endpoints: [...['partner_homologacao_configurar', 'partner_homologacao_cpf_salvar', 'partner_homologacao_catalogo_sincronizar', 'partner_homologacao_url_salvar', 'partner_homologacao_contexto', 'partner_homologacao_parceiro_autorizar'].map(name => ({
+    endpoints: [{ id: 'rpc-partner_homologacao_simular_andamento', method: 'POST', path: '/rpc/partner_homologacao_simular_andamento', scope: 'system', auth: 'Login de Super Admin', summary: 'Simular andamento de pedido fictício', description: 'Homologação ativa e parceiro autorizado da empresa informada. Atualiza somente pedido e exames fictícios, com carimbo de tempo e auditoria; bloqueia regressão e mudança em encerrados. Nunca altera produção.', params: [{ name: '_company_id', in: 'body', type: 'uuid', required: true, description: 'Empresa da homologação' }, { name: '_pedido_id', in: 'body', type: 'uuid', required: true, description: 'Pedido em partner_sandbox_orders da empresa' }, { name: '_status', in: 'body', type: 'string', required: true, description: 'collection_done, in_analysis, ready, released, completed, cancelled ou error' }] }, ...['partner_homologacao_configurar', 'partner_homologacao_cpf_salvar', 'partner_homologacao_catalogo_sincronizar', 'partner_homologacao_url_salvar', 'partner_homologacao_contexto', 'partner_homologacao_parceiro_autorizar'].map(name => ({
       id: `rpc-${name}`, method: 'POST' as const, path: `/rpc/${name}`, summary: name,
       scope: 'company' as const, auth: ['partner_homologacao_configurar', 'partner_homologacao_url_salvar'].includes(name) ? 'Login de Super Admin' : 'Login da própria empresa; escrita exige gestor administrativo',
       description: 'Produção permanece independente. Credenciais de teste são validadas pelo ambiente cadastrado no servidor. Desativar interrompe somente testes. A guarda legada is_sandbox continua apenas na empresa dedicada de testes.',

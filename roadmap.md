@@ -121,6 +121,16 @@
 - [x] Bastonetes (%) = 0 nos novos resultados e nos hemogramas ainda não liberados, só na Ielmo; valor manual 1 preservado
 - [x] Tipo do aparelho decide as regras: 3 partes estima sem limites e com bastonetes 0; 5 partes não estima; somente Ielmo liberada
 
+## Homologação de Parceiros — pré-validação V5.3
+
+- [x] A1/A3/A4: nascimento ISO, presença antes de formato/prefixo e Content-Type JSON; chaves de produção preservadas.
+- [x] A2: respostas 429 uniformizadas, incluindo catálogo e OAuth; roteamento preserva Retry-After.
+- [x] A6: simulação exclusiva do Super Admin, pedidos/exames fictícios, horário, auditoria e bloqueio de regressões.
+- [ ] Teste com login autorizado em “teste”: aguarda e-mail da conta autorizada; --self não encontrou conta e criação descartável foi recusada (23502). Nenhum fixture ou acesso real foi alterado.
+- [x] Guia 5.4 e /docs atualizados; 176 testes relacionados passaram; API implantada e no-store conferido no domínio externo.
+- [x] A5: template seguro do proxy preparado e aprovado por nginx -t.
+- [ ] A5: aplicação no Coolify e validação do IP real pela cadeia de proxies dependem de acesso à infraestrutura; encaminhamento de equipamentos e cabeçalhos internos ainda observados no domínio.
+
 ## Triagem Lab — T05/T06
 
 - [x] T05 Painel ao vivo, só labsaude

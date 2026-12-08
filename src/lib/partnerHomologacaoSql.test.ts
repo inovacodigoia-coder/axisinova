@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
-import { beforeAll, afterAll, describe, expect, it } from 'vitest'
+import { beforeAll, afterAll, beforeEach, afterEach, describe, expect, it } from 'vitest'
 const C='00000000-0000-4000-8000-000000000001', P='00000000-0000-4000-8000-000000000002', U='00000000-0000-4000-8000-000000000003', A='00000000-0000-4000-8000-000000000004'
 let db:PGlite
 beforeAll(async()=>{
@@ -25,6 +25,8 @@ beforeAll(async()=>{
  await db.exec(readFileSync('drizzle/migrations/0232_homologacao_parceiros_independente.sql','utf8'))
  await db.exec(readFileSync('drizzle/migrations/0233_homologacao_autorizacao_isolada.sql','utf8'))
  await db.exec(readFileSync('drizzle/migrations/0234_homologacao_catalogo_exclusivo.sql','utf8'))
+ await db.exec(readFileSync('drizzle/migrations/0250_partner_homologacao_simular_andamento.sql','utf8'))
+
 })
 afterAll(async()=>{await db.close()})
 describe('Homologação independente por empresa',()=>{
@@ -66,5 +68,68 @@ describe('Homologação independente por empresa',()=>{
  await expect(db.query('select partner_sandbox_catalogo_copiar($1,$2)',[C,P])).rejects.toThrow(/sandbox/)
  await db.exec("SET test.super='false'")
  await expect(db.query('select partner_sandbox_catalogo_copiar($1,$2)',[P,C])).rejects.toThrow(/Super Admin/)
+ })
+
+})
+
+
+describe('Simulação de andamento — regras isoladas', () => {
+ let fixtureId = ''
+ beforeEach(async () => {
+  await db.exec("BEGIN; SET test.super='true'; SET test.role='authenticated'")
+  const row = (await db.query<{id:string}>('select id from partner_sandbox_orders where protocolo_parceiro=$1',['HML-1'])).rows[0]
+  if (!row) throw new Error('Fixture ausente')
+  fixtureId = row.id
+  await db.query(`update partner_sandbox_orders set payload='{"_resolved":{"exams":[{"codigo":"HEM","nome":"Exame Fictício","status":"RECEBIDO"}]}}'::jsonb where id=$1`, [fixtureId])
+ })
+ afterEach(async () => { await db.exec('ROLLBACK') })
+ const simulate = (status: string, company = C) => db.query('select partner_homologacao_simular_andamento($1,$2,$3)', [company,fixtureId,status])
+ it('gestor sem Super Admin não simula', async () => {
+  await db.exec("SET test.super='false'")
+  await expect(simulate('ready')).rejects.toThrow(/Super Admin/)
+ })
+ it('sem login não simula, mesmo se o helper de papel retornar verdadeiro', async () => {
+  await db.exec("CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid $$")
+  await expect(simulate('ready')).rejects.toThrow(/Super Admin/)
+ })
+ it('empresa inativa não simula', async () => {
+  await expect(simulate('ready', P)).rejects.toThrow(/não ativada/)
+ })
+ it('pedido de outra empresa não simula', async () => {
+  await db.query('select partner_homologacao_configurar($1,true)',[P])
+  await expect(simulate('ready', P)).rejects.toThrow(/não encontrado/)
+ })
+ it('parceiro desautorizado não simula', async () => {
+  await db.query('select partner_homologacao_parceiro_autorizar($1,$2,false)',[C,A])
+  await expect(simulate('ready')).rejects.toThrow(/não autorizado/)
+ })
+ it('PRONTO atualiza pedido e todos os exames, avança horário e audita sem mexer na produção', async () => {
+  await simulate('ready')
+  expect((await db.query("select status, updated_at>created_at advanced, payload#>>'{_resolved,exams,0,status}' exam_status from partner_sandbox_orders where id=$1",[fixtureId])).rows).toEqual([{status:'ready',advanced:true,exam_status:'PRONTO'}])
+  expect((await db.query("select count(*)::int n from partner_sandbox_auditoria where acao='simular_andamento'")).rows).toEqual([{n:1}])
+  expect((await db.query('select count(*)::int n from partner_orders where company_id=$1',[C])).rows).toEqual([{n:1}])
+ })
+ it('confirmar novamente o mesmo estado não duplica auditoria', async () => {
+  await simulate('ready'); await simulate('ready')
+  expect((await db.query("select count(*)::int n from partner_sandbox_auditoria where acao='simular_andamento'")).rows).toEqual([{n:1}])
+ })
+ it('não permite regressão de PRONTO para coleta', async () => {
+  await simulate('ready')
+  await expect(simulate('collection_done')).rejects.toThrow(/regredir/)
+ })
+ it('pedido concluído não muda de estado', async () => {
+  await simulate('completed')
+  await expect(simulate('ready')).rejects.toThrow(/encerrado/)
+ })
+ it.each(['cancelled','error'])('estado terminal %s só encerra pedido ainda não pronto', async state => {
+  await simulate(state)
+  await expect(simulate('ready')).rejects.toThrow(/encerrado/)
+ })
+ it('PRONTO não pode ser cancelado', async () => {
+  await simulate('ready')
+  await expect(simulate('cancelled')).rejects.toThrow(/encerrado/)
+ })
+ it('estado arbitrário não é aceito', async () => {
+  await expect(simulate('inventado')).rejects.toThrow(/inválido/)
  })
 })

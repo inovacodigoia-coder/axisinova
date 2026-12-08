@@ -1751,6 +1751,13 @@
       "when": 1796615506467,
       "tag": "0249_farmacia_bi_relatorios",
       "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1796701759128,
+      "tag": "0250_partner_homologacao_simular_andamento",
+      "breakpoints": true
     }
   ]
 }

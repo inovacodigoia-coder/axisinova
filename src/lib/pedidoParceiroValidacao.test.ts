@@ -134,11 +134,11 @@ describe('(e) formato', () => {
       expect(valida(b)).toMatchObject({ status: 422, error: 'VALIDATION_ERROR', campo })
     })
   }
-  it('datas reais, bissexto e formato brasileiro passam; data_nascimento continua opcional', () => {
+  it('datas ISO reais e bissexto passam; obrigatoriedade é conferida separadamente', () => {
     expect(dataDoCalendario('29/02/2024')).toEqual({ ano: 2024, mes: 2, dia: 29 })
     expect(dataDoCalendario('2023-02-29')).toBeNull()
     const b: any = pedidoValido()
-    b.paciente.data_nascimento = '01/01/1900'; b.paciente.telefone = '84 3222-0000'; b.convenio.validade = '2027-12-31T00:00:00Z'
+    b.paciente.data_nascimento = '1900-01-01'; b.paciente.telefone = '84 3222-0000'; b.convenio.validade = '2027-12-31T00:00:00Z'
     expect(valida(b)).toBeNull()
     delete b.paciente.data_nascimento
     expect(valida(b)).toBeNull()

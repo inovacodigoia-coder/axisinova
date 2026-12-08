@@ -33,10 +33,11 @@ export function partnerApiDocEndpoints(content: PartnerApiDocumentation): ApiEnd
       auth: 'Authorization: Bearer <access_token>',
       params: [
         { name: 'Authorization', in: 'header', type: 'string', required: true, description: 'Token obtido em /oauth-token' },
+        { name: 'Content-Type', in: 'header', type: 'string', required: true, description: 'application/json; charset=utf-8 opcional; outros tipos respondem 415' },
         { name: 'protocolo_parceiro', in: 'body', type: 'string', required: content.campos.protocolo.required, description: content.campos.protocolo.description },
         { name: 'paciente.nome', in: 'body', type: 'string', required: true, description: 'Nome do paciente' },
         { name: 'paciente.cpf', in: 'body', type: 'string', required: true, description: 'CPF com dígitos verificadores válidos' },
-        { name: 'paciente.data_nascimento', in: 'body', type: 'AAAA-MM-DD ou DD/MM/AAAA', required: content.campos.nascimento.required, description: content.campos.nascimento.description },
+        { name: 'paciente.data_nascimento', in: 'body', type: 'AAAA-MM-DD', required: content.campos.nascimento.required, description: content.campos.nascimento.description },
         { name: 'exames', in: 'body', type: 'array', required: true, description: 'Pelo menos um { codigo }; códigos internos, sem repetição' },
         { name: 'medico_solicitante', in: 'body', type: 'object', required: false, description: 'Dados opcionais do médico' },
         { name: 'convenio', in: 'body', type: 'object', required: false, description: 'Dados opcionais do convênio' },
@@ -50,7 +51,7 @@ export function partnerApiDocEndpoints(content: PartnerApiDocumentation): ApiEnd
       path: '/partner-orders/{protocolo_parceiro}',
       baseUrl: content.functionsBase,
       summary: 'Consultar status somente pelo protocolo do parceiro',
-      description: 'Só encontra pedidos do parceiro dono do token e nunca devolve dados do paciente. Enquanto aguarda autorização, status=AGUARDANDO_AUTORIZACAO e protocolo=null: não reenvie; aguarde a equipe do laboratório. IP fora da lista em Bloquear recebe 403 IP_NOT_ALLOWED. Referência malformada responde 400 INVALID_REFERENCE; inexistente ou de outro parceiro responde 404 ORDER_NOT_FOUND.',
+      description: `Só encontra pedidos do parceiro dono do token e nunca devolve dados do paciente. Enquanto aguarda autorização, status=AGUARDANDO_AUTORIZACAO e protocolo=null: não reenvie. Produção: ABERTO, AGUARDANDO, COLETA_REALIZADA, EM_ANALISE, VALIDACAO, LIBERADO, CONCLUIDO, CANCELADO ou ERRO, além da espera inicial; cada exame tem estado próprio. Homologação pode simular PRONTO, com exames PRONTO e atualizado_em posterior ao recebimento; protocolo permanece null. LIBERADO/CONCLUIDO da produção continuam intactos. IP fora da lista em Bloquear recebe 403 IP_NOT_ALLOWED. Referência malformada responde 400 INVALID_REFERENCE; inexistente ou de outro parceiro responde 404 ORDER_NOT_FOUND.`,
       scope: 'partner',
       auth: 'Authorization: Bearer <access_token>',
       params: [

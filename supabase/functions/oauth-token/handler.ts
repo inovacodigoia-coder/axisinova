@@ -113,7 +113,8 @@ return async (req: Request): Promise<Response> => {
     const limite = await verificarOauth(supabase, ctx.ip, clientId, credencialValida)
     if (!limite.permitido) {
       const msg = limite.errorCode === 'LOCKED' ? MENSAGEM_BLOQUEIO(limite.retryAfter) : mensagemLimite(limite.retryAfter)
-      const res = json({ error: 'RATE_LIMITED', error_description: msg }, 429, { 'Retry-After': String(limite.retryAfter) })
+      const retryAfter = Math.max(1, Math.ceil(limite.retryAfter || 60))
+      const res = json({ success: false, error: 'RATE_LIMITED', error_description: msg, message: msg, retry_after: retryAfter }, 429, { 'Retry-After': String(retryAfter), 'Access-Control-Expose-Headers': 'Retry-After' })
       return await finalizar(res, 'outro', limite.errorCode ?? 'RATE_LIMITED')
     }
 

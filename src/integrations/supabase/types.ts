@@ -9689,6 +9689,7 @@ export type Database = {
           payload: NonNullable<Json>
           protocolo_parceiro: string
           status: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -9700,6 +9701,7 @@ export type Database = {
           payload?: NonNullable<Json>
           protocolo_parceiro: string
           status?: string
+          updated_at?: string
         }
         Update: {
           client_id?: string
@@ -9710,6 +9712,7 @@ export type Database = {
           payload?: NonNullable<Json>
           protocolo_parceiro?: string
           status?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -16932,6 +16935,10 @@ export type Database = {
       partner_homologacao_parceiro_autorizar: {
         Args: { _ativo: boolean; _company_id: string; _partner_id: string }
         Returns: undefined
+      }
+      partner_homologacao_simular_andamento: {
+        Args: { _company_id: string; _pedido_id: string; _status: string }
+        Returns: Json
       }
       partner_homologacao_url_salvar: {
         Args: { _base_url: string; _company_id: string }

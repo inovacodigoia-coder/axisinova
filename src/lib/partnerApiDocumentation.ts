@@ -1,8 +1,8 @@
 import { LIMITES_PEDIDO } from '../../supabase/functions/_shared/pedidoParceiroValidacao'
 import { SANDBOX_CPF_NOT_ALLOWED, SANDBOX_NAME_NOT_ALLOWED, SANDBOX_IGNORED_FIELDS } from '../../supabase/functions/_shared/partnerSandbox'
 
-export const PARTNER_GUIDE_VERSION = '5.3'
-export const PARTNER_GUIDE_UPDATED_AT = '2026-12-05'
+export const PARTNER_GUIDE_VERSION = '5.4'
+export const PARTNER_GUIDE_UPDATED_AT = '2026-12-08'
 
 export interface PartnerApiLimit {
   limite: number
@@ -33,7 +33,7 @@ export const PARTNER_API_ERRORS: PartnerApiErrorDoc[] = [
   { http: '403', codigo: 'IP_NOT_ALLOWED', significado: 'IP público fora da lista da empresa em modo Bloquear.', acao: 'Solicite ao laboratório a inclusão do IP público do hospital e da equipe de integração. Em /oauth-token a mesma recusa aparece como invalid_client (401).' },
   { http: '403', codigo: 'FORBIDDEN', significado: 'Token válido sem o escopo necessário.', acao: 'Solicite token com orders:write, orders:read ou exams:read, conforme a operação.' },
   { http: '403', codigo: 'PARTNER_NOT_FOUND', significado: 'A credencial não possui vínculo válido com um parceiro.', acao: 'Peça a revisão do vínculo da credencial ao laboratório.' },
-  { http: '400 ou 422', codigo: 'MISSING_FIELD', significado: 'Campo obrigatório ausente; protocolo e nascimento respondem 422.', acao: 'Envie o campo indicado em campo e na mensagem.' },
+  { http: '400 ou 422', codigo: 'MISSING_FIELD', significado: 'Campo obrigatório ausente; no POST responde 422 com campo; no GET sem referência responde 400.', acao: 'Envie o campo indicado em campo e na mensagem.' },
   { http: '422', codigo: 'VALIDATION_ERROR', significado: 'Formato, tamanho, data ou valor fora da regra.', acao: 'Corrija somente o campo indicado; o valor enviado não é ecoado.' },
   { http: '422', codigo: 'INVALID_CPF', significado: 'CPF inexistente pelos dígitos verificadores.', acao: 'Confira os 11 dígitos do CPF antes de reenviar.' },
   { http: '422', codigo: SANDBOX_CPF_NOT_ALLOWED, significado: 'CPF fora da lista autorizada da homologação.', acao: 'Use um CPF de teste listado no guia do parceiro e somente dados fictícios. Não se aplica à produção.' },
@@ -46,6 +46,7 @@ export const PARTNER_API_ERRORS: PartnerApiErrorDoc[] = [
   { http: '422', codigo: 'TOO_MANY_EXAMS', significado: 'Quantidade de exames acima do limite.', acao: 'Divida a solicitação em pedidos distintos, cada um com protocolo único.' },
   { http: '409', codigo: 'DUPLICATE_ORDER', significado: 'O protocolo_parceiro já foi recebido para este parceiro.', acao: 'Trate como reenvio idempotente usando pedido_id e situacao; não crie outro protocolo para o mesmo pedido.' },
   { http: '413', codigo: 'PAYLOAD_TOO_LARGE', significado: 'O corpo excede o tamanho máximo, medido pelos bytes recebidos.', acao: 'Reduza o JSON e reenvie com um protocolo único se o pedido não tiver sido aceito.' },
+  { http: '415', codigo: 'UNSUPPORTED_MEDIA_TYPE', significado: 'POST de pedidos sem Content-Type application/json.', acao: 'Use application/json, opcionalmente com charset=utf-8. OAuth continua aceitando JSON e formulário.' },
   { http: '429', codigo: 'RATE_LIMITED', significado: 'Limite temporário de chamadas ou bloqueio por tentativas inválidas.', acao: 'Respeite o cabeçalho Retry-After e o campo retry_after antes de tentar novamente.' },
   { http: '429', codigo: 'QUEUE_FULL', significado: 'A fila de pedidos aguardando autorização atingiu o teto.', acao: 'Aguarde o laboratório processar a fila; consulte os pedidos já enviados pelo protocolo.' },
   { http: '404', codigo: 'ORDER_NOT_FOUND', significado: 'Protocolo inexistente ou pertencente a outro parceiro.', acao: 'Confira o protocolo_parceiro e a credencial usada; a resposta é propositalmente igual nos dois casos.' },
@@ -84,9 +85,11 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
   const ordersUrl = `${functionsBase}/partner-orders`
   const examsUrl = `${functionsBase}/list-exams-for-integration`
   const protocolo = 'PED-2026-00871'
+  const exigirProtocolo = Boolean(config.sandbox) || config.exigirProtocolo
+  const exigirNascimento = Boolean(config.sandbox) || config.exigirNascimento
   const campos = {
-    protocolo: { required: config.exigirProtocolo, description: `Único por parceiro; 1 a 64 letras, números, hífen, underline ou ponto. ${config.exigirProtocolo ? 'Obrigatório.' : 'Opcional; recomendado para consulta de status e proteção contra reenvio.'}` },
-    nascimento: { required: config.exigirNascimento, description: `Data real, não futura e não anterior a 1900. ${config.exigirNascimento ? 'Obrigatório.' : 'Opcional no recebimento; recomendado para cadastrar pacientes novos.'}` },
+    protocolo: { required: exigirProtocolo, description: `Único por parceiro; 1 a 64 letras, números, hífen, underline ou ponto. ${exigirProtocolo ? 'Obrigatório.' : 'Opcional; recomendado para consulta de status e proteção contra reenvio.'}` },
+    nascimento: { required: exigirNascimento, description: `Exclusivamente AAAA-MM-DD, data real, não futura e não anterior a 1900. ${exigirNascimento ? 'Obrigatório.' : 'Opcional no recebimento; recomendado para cadastrar pacientes novos.'}` },
   }
   const restricaoIp = [
     'A restrição é por empresa e somente para a API de parceiros. Desligado ou lista vazia não restringe o acesso; Monitorar apenas registra as chamadas fora da lista.',
@@ -146,10 +149,10 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
     success: true,
     protocolo_parceiro: protocolo,
     recebido_em: '2026-12-04T13:42:05.000Z',
-    protocolo: '192-00',
-    status: 'LIBERADO',
+    protocolo: config.sandbox ? null : '192-00',
+    status: config.sandbox ? 'PRONTO' : 'LIBERADO',
     atualizado_em: '2026-12-04T15:15:30.000Z',
-    exames: [{ codigo: 'VDRL', nome: 'Pesquisa de Sífilis (VDRL)', status: 'LIBERADO' }],
+    exames: [{ codigo: 'VDRL', nome: 'Pesquisa de Sífilis (VDRL)', status: config.sandbox ? 'PRONTO' : 'LIBERADO' }],
   }, null, 2)
 
   const examListResponseExample = JSON.stringify({
@@ -201,6 +204,7 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
   }
 
   const limitesTexto = [
+    'POST /partner-orders exige Content-Type: application/json (charset=utf-8 opcional); outro tipo recebe 415 UNSUPPORTED_MEDIA_TYPE.',
     `Corpo do POST: até ${LIMITES_PEDIDO.corpoBytes / 1024} KB, medidos pelos bytes recebidos.`,
     `Exames: até ${LIMITES_PEDIDO.exames} por pedido; cada código tem até ${LIMITES_PEDIDO.codigoExame} caracteres e não pode se repetir.`,
     `Textos curtos: até ${LIMITES_PEDIDO.textoCurto} caracteres; observações: até ${LIMITES_PEDIDO.observacao.toLocaleString('pt-BR')}; listas: até ${LIMITES_PEDIDO.listaItens} itens de ${LIMITES_PEDIDO.listaItem} caracteres.`,
@@ -236,9 +240,12 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
       'paciente.nome deve começar com "Paciente Fictício"; outro nome responde 422 SANDBOX_NAME_NOT_ALLOWED. Use somente os CPFs autorizados.',
       'Telefone, e-mail, RG, endereço, médico solicitante e convênio recebidos são descartados antes da validação e não são gravados. A resposta 202 informa campos_ignorados; não devolve os valores enviados.',
       'A identificação gravada é fictícia e gerada pelo servidor. Os pedidos ficam somente na fila de homologação; não criam pacientes, atendimentos ou efeitos clínicos.',
+      'Nome, CPF, data de nascimento ISO, protocolo e exames são obrigatórios na homologação, mesmo que uma chave de produção seja opcional. Campos ausentes recebem 422 MISSING_FIELD antes da validação de formato.',
+      'Identificadores de empresa enviados no corpo não escolhem o laboratório; são descartados e listados em campos_ignorados.',
+      'Somente o Super Admin pode usar Simular andamento nos pedidos fictícios: COLETA_REALIZADA, EM_ANALISE, PRONTO, LIBERADO, CONCLUIDO, CANCELADO ou ERRO. Pedido e exames mudam juntos, atualizado_em avança e a mudança é auditada; não há regressão nem efeitos clínicos.',
     ],
-    exigirProtocolo: config.exigirProtocolo,
-    exigirNascimento: config.exigirNascimento,
+    exigirProtocolo,
+    exigirNascimento,
     boasPraticas: [
       'Guarde client_id e client_secret somente no servidor do parceiro; nunca no navegador, aplicativo, URL ou log.',
       'O token vale 1 hora (expires_in=3600) e não possui refresh token: solicite outro antes de expirar ou ao receber 401.',
@@ -246,7 +253,7 @@ export function buildPartnerApiDocumentation(config: PartnerApiDocumentationConf
       'Ao reenviar o mesmo protocolo, trate DUPLICATE_ORDER como idempotência usando pedido_id e situacao; não envie dados do paciente para consultar.',
       'Respeite Retry-After em RATE_LIMITED e aguarde a liberação da fila em QUEUE_FULL.',
       'Se o segredo vazar, solicite imediatamente a regeneração das credenciais ao laboratório; a credencial anterior é revogada.',
-      config.sandbox ? 'Na homologação, AGUARDANDO_AUTORIZACAO significa pedido fictício recebido; ele nunca vira atendimento clínico. Confira as verificações em Parceiros → Homologação.' : 'Enquanto o status for AGUARDANDO_AUTORIZACAO, aguarde a equipe do laboratório autorizar o pedido; o protocolo interno permanece null.',
+      config.sandbox ? 'Na homologação, consulte antes e depois de Simular andamento; PRONTO confirma apenas a simulação, não produção clínica. O protocolo interno permanece null.' : 'Estados do pedido em produção: AGUARDANDO_AUTORIZACAO, ABERTO, AGUARDANDO, COLETA_REALIZADA, EM_ANALISE, VALIDACAO, LIBERADO, CONCLUIDO, CANCELADO ou ERRO. Estados dos exames: RECEBIDO, AGUARDANDO, ABERTO, COLETA_REALIZADA, EM_ANALISE, VALIDACAO, LIBERADO, CONCLUIDO ou CANCELADO. LIBERADO/CONCLUIDO são os estados finais reais; não são renomeados para PRONTO.',
       'Suporte: comercial@inovacodigoia.com.br · (84) 9450-5536.',
     ],
   }

@@ -1,3 +1,4 @@
+import { respostaLimite } from '../_shared/partnerHttp.ts'
 // API de Parceiros — Pedidos de Exames
 // POST /functions/v1/partner-orders          -> registra pedido na fila (aguarda autorização)
 // GET  /functions/v1/partner-orders/{protocolo_parceiro} -> consulta status do próprio pedido (ou ?protocolo=)
@@ -14,13 +15,13 @@ import {
 } from '../_shared/apiProtecao.ts'
 import {
   FALHA_CORPO_GRANDE, FALHA_PROTOCOLO, codigoDoExame, falhaExameNaoEncontrado, falhaExamesRepetidos,
-  lerCorpoLimitado, lerProtocolo, limparCorpo, numeroDecimal, validarCampos, type Falha,
+  lerCorpoLimitado, lerProtocolo, limparCorpo, numeroDecimal, validarCampos, validarObrigatorios, conteudoJson, type Falha,
 } from '../_shared/pedidoParceiroValidacao.ts'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   })
 
 const err = (error: string, message: string, status: number, extra: Record<string, unknown> = {}) =>
@@ -169,7 +170,9 @@ async function atender(req: Request, supabase: any, ctx: CtxApi): Promise<Respon
   if (auth.isSandbox) {
     if (!auth.scopes.includes(req.method === 'POST' ? 'orders:write' : 'orders:read')) return err('FORBIDDEN', 'Token sem o escopo necessário.', 403)
     const response = await atenderHomologacao(req, supabase, companyId, auth.partnerId, clientId, ctx)
-    return new Response(response.body, { status: response.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const headers = new Headers(corsHeaders)
+    response.headers.forEach((value, key) => headers.set(key, value))
+    return new Response(response.body, { status: response.status, headers })
   }
 
   const { data: partner } = await supabase
@@ -188,12 +191,10 @@ async function atender(req: Request, supabase: any, ctx: CtxApi): Promise<Respon
     : await consumirLimites(supabase, regrasPartnerOrders(req.method, String(partner.id), companyId))
   if (!limite.permitido && limite.errorCode === 'QUEUE_FULL') {
     const l = limite as Awaited<ReturnType<typeof verificarPostParceiro>>
-    return err('QUEUE_FULL', mensagemFilaCheia(l.escopo, l.limite), 429)
+    return respostaLimite(l.retryAfter || 60, mensagemFilaCheia(l.escopo, l.limite), corsHeaders, 'QUEUE_FULL')
   }
   if (!limite.permitido) {
-    return new Response(JSON.stringify({
-      success: false, error: 'RATE_LIMITED', message: mensagemLimite(limite.retryAfter), retry_after: limite.retryAfter,
-    }), { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': String(limite.retryAfter) } })
+    return respostaLimite(limite.retryAfter, mensagemLimite(limite.retryAfter), corsHeaders)
   }
 
   // ---- 2. Roteamento ----
@@ -215,6 +216,7 @@ async function createOrder(
     err(f.error, f.message, f.status, { ...(f.campo ? { campo: f.campo } : {}), ...extra })
 
   // ---- Etapa 2B: tamanho do corpo (bytes lidos), JSON, limpeza do texto livre e protocolo ----
+  if (!conteudoJson(req)) return err('UNSUPPORTED_MEDIA_TYPE', 'Use Content-Type: application/json.', 415)
   const lido = await lerCorpoLimitado(req)
   if (!lido.ok) return falha(FALHA_CORPO_GRANDE)
   let bruto: any
@@ -226,6 +228,9 @@ async function createOrder(
   const limpo = limparCorpo(bruto)
   if (!limpo.ok) return falha({ status: 422, error: 'VALIDATION_ERROR', campo: 'corpo', message: 'Campo inválido: corpo (estrutura do JSON profunda demais)' })
   const body: any = limpo.valor
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return err('VALIDATION_ERROR', 'Estrutura inválida.', 422)
+  const missing = validarObrigatorios(body, configuracao)
+  if (missing) return falha(missing)
 
   const protocolo = lerProtocolo(body)
   if (!protocolo.ok) return falha(FALHA_PROTOCOLO)
@@ -286,7 +291,8 @@ async function createOrder(
   }
 
   // ---- idempotência: protocolo_parceiro único por parceiro ----
-  if (protocoloParceiro) {
+  const respostaDuplicada = async (): Promise<Response | null> => {
+    if (!protocoloParceiro) return null
     const { data: dup } = await supabase
       .from('partner_orders')
       .select('id, attendance_order_id, status')
@@ -314,7 +320,11 @@ async function createOrder(
         protocolo,
       })
     }
+    return null
   }
+
+  const existente = await respostaDuplicada()
+  if (existente) return existente
 
   // ---- exames: tudo ou nada ----
   const { data: catalog } = await supabase
@@ -453,6 +463,10 @@ async function createOrder(
       })
       .select('id')
       .single()
+    if (qErr?.code === '23505' && protocoloParceiro) {
+      const concorrente = await respostaDuplicada()
+      if (concorrente) return concorrente
+    }
     if (qErr) throw qErr
 
     await supabase
@@ -464,6 +478,7 @@ async function createOrder(
     return json({
       success: true,
       pedido_id: queued.id,
+      campos_ignorados: ['empresa_id', 'company_id'].filter(key => Object.prototype.hasOwnProperty.call(body, key)),
       protocolo_parceiro: protocoloParceiro,
       status: 'RECEBIDO',
       message: sandbox ? 'Pedido fictício recebido na homologação. Nenhum atendimento real será criado.' : 'Pedido recebido e aguardando autorização. O atendimento só é criado após liberação pela equipe do laboratório.',

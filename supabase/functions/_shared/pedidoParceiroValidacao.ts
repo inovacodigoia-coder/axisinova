@@ -200,7 +200,10 @@ const hojeBrasil = (agora: Date) => new Date(agora.getTime() - 3 * 3600 * 1000).
 function data(c: [string, unknown] | null, nascimento: boolean, agora: Date): Falha | null {
   if (!c) return null
   const dt = dataDoCalendario(c[1])
-  if (!dt) return falhaCampo(c[0], 'data inexistente ou fora do formato AAAA-MM-DD / DD/MM/AAAA')
+  if (nascimento && (typeof c[1] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(c[1]))) {
+    return falhaCampo(c[0], 'use exclusivamente AAAA-MM-DD')
+  }
+  if (!dt) return falhaCampo(c[0], nascimento ? 'data inexistente ou fora do formato AAAA-MM-DD' : 'data inexistente ou fora do formato AAAA-MM-DD / DD/MM/AAAA')
   if (nascimento) {
     const iso = `${dt.ano}-${String(dt.mes).padStart(2, '0')}-${String(dt.dia).padStart(2, '0')}`
     if (dt.ano < LIMITES_PEDIDO.anoNascimentoMin) return falhaCampo(c[0], `data anterior a ${LIMITES_PEDIDO.anoNascimentoMin}`)
@@ -231,6 +234,28 @@ export const FALHA_CORPO_GRANDE: Falha = {
   status: 413, error: 'PAYLOAD_TOO_LARGE',
   message: `Corpo da requisição acima de ${LIMITES_PEDIDO.corpoBytes / 1024} KB`,
 }
+
+/** Presence precedes format checks in both environments; production keeps its explicit switches. */
+export function validarObrigatorios(body: unknown, configuracao = { exigirProtocolo: true, exigirNascimento: true }): Falha | null {
+  const b = obj(body)
+  const p = obj(b.paciente ?? b.patient)
+  const campos: [string, unknown][] = [
+    ['paciente.nome', p.nome ?? p.name],
+    ['paciente.cpf', p.cpf],
+    ...(configuracao.exigirNascimento ? [['paciente.data_nascimento', p.data_nascimento ?? p.birthDate] as [string, unknown]] : []),
+    ...(configuracao.exigirProtocolo ? [['protocolo_parceiro', b.protocolo_parceiro ?? b.partnerProtocol] as [string, unknown]] : []),
+  ]
+  for (const [campo, valor] of campos) {
+    if (vazio(valor)) return { status: 422, error: 'MISSING_FIELD', campo, message: `Campo obrigatório ausente: ${campo}` }
+  }
+  if (!Array.isArray(b.exames ?? b.exams) || !(b.exames ?? b.exams).length) {
+    return { status: 422, error: 'MISSING_FIELD', campo: 'exames', message: 'Informe ao menos um exame em exames.' }
+  }
+  return null
+}
+
+export const conteudoJson = (req: Request): boolean =>
+  (req.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase() === 'application/json'
 
 /**
  * Quantidade e formato dos exames e limites/formatos dos campos (depois de limparCorpo).

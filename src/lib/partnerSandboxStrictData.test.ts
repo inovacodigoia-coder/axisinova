@@ -20,7 +20,7 @@ function database() {
 }
 async function send(body: unknown) {
   const fixture = database()
-  const response = await atenderHomologacao(new Request('https://example.invalid/partner-orders', { method: 'POST', body: JSON.stringify(body) }), fixture.db, 'test-company', 'test-partner', 'test-client', { requestId: 'test', inicio: 0, endpoint: 'partner-orders', metodo: 'POST', ip: null, userAgent: null, companyId: null, partnerId: null, clientId: null })
+  const response = await atenderHomologacao(new Request('https://example.invalid/partner-orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), fixture.db, 'test-company', 'test-partner', 'test-client', { requestId: 'test', inicio: 0, endpoint: 'partner-orders', metodo: 'POST', ip: null, userAgent: null, companyId: null, partnerId: null, clientId: null })
   return { ...fixture, response, body: await response.json() }
 }
 describe('Etapa 7.1 — dados fictícios estritos', () => {

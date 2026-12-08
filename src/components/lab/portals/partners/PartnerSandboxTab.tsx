@@ -132,7 +132,7 @@ export function PartnerSandboxTab() {
         </div>
         <details className="rounded-lg border bg-card p-4"><summary className="cursor-pointer text-sm font-medium">CPFs fictícios autorizados ({activeCpfs} ativos)</summary><div className="mt-3 max-h-64 overflow-y-auto"><table className="w-full text-left text-xs"><thead><tr><th className="py-2">CPF</th><th>Identificação fictícia</th><th>Ativo</th></tr></thead><tbody>{cpfs.map(c => <tr key={c.cpf} className="border-t"><td className="py-2 font-mono">{c.cpf}</td><td>{c.rotulo}</td><td><Switch aria-label={`CPF ativo: ${c.rotulo}`} disabled={busy || !context.can_manage} checked={c.ativo} onCheckedChange={value => void execute(() => sandboxRpc('partner_homologacao_cpf_salvar', { _company_id: companyId, _cpf: c.cpf, _rotulo: c.rotulo, _ativo: value }))} /></td></tr>)}</tbody></table></div></details>
       </section>
-      <PartnerSandboxHistory companyId={companyId} partnerId={partnerId || undefined} revision={revision} />
+      <PartnerSandboxHistory companyId={companyId} partnerId={partnerId || undefined} revision={revision} canSimulate={user?.role === 'super_admin'} />
     </>}
     <AlertDialog open={confirm} onOpenChange={setConfirm}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Gerar credencial de homologação?</AlertDialogTitle><AlertDialogDescription>Revoga somente a credencial de teste anterior deste parceiro. A credencial de produção não muda. Copie o novo segredo quando ele aparecer.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={() => void generateCredential()}>Gerar credencial de teste</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div>
