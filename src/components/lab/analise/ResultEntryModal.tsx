@@ -2795,7 +2795,6 @@ export function ResultEntryModal({
           onClose={() => setLaudoOpen(false)}
           order={laudoOrder}
           onDownload={() => window.print()}
-          onPrint={() => window.print()}
           viewOnly
         />
       )}

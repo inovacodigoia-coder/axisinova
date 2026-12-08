@@ -196,6 +196,6 @@ export default function ExamReportSection({ data, parameters, onChange, configur
         </DialogFooter>
       </DialogContent>
     </Dialog>
-    <PDFPreviewModal isOpen={previewOpen} onClose={() => setPreviewOpen(false)} order={previewOrder as any} hideEditLaudo onDownload={() => window.print()} onPrint={() => window.print()} />
+    <PDFPreviewModal isOpen={previewOpen} onClose={() => setPreviewOpen(false)} order={previewOrder as any} hideEditLaudo onDownload={() => {}} />
   </section>
 }

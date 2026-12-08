@@ -18,6 +18,7 @@ import { ServidorImpressaoStatus } from '@/components/print/ServidorImpressaoSta
 import { servidorImpressaoAtivo, imprimirDireto, TIPOS_DOCUMENTO } from '@/lib/impressaoLocal';
 import { gerarPdfElementos } from '@/lib/labelPdf';
 import { PDFDocument } from 'pdf-lib';
+import { imprimirLaudoBrowser } from '@/lib/laudoImpressaoBrowser';
 
 const ddmm = (d?: string | null) => d ? d.slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '';
 
@@ -213,38 +214,7 @@ export default function PDFPreviewModal({
       toast.error('Laudo ainda não carregou. Aguarde um instante e tente novamente.');
       return Promise.resolve();
     }
-    // remove resíduos de impressões anteriores
-    window.document.getElementById('laudo-print-root')?.remove();
-    const body = window.document.body;
-    const root = window.document.createElement('div');
-    root.id = 'laudo-print-root';
-    root.innerHTML = DOMPurify.sanitize(documentRef.current.innerHTML);
-    const printStyle = window.document.createElement('style');
-    printStyle.textContent = '@media print { @page { size: A4 portrait; margin: 0; } }';
-    root.appendChild(printStyle);
-    body.appendChild(root);
-    body.classList.add('printing-laudo');
-
-    return new Promise<void>((resolve) => {
-      let done = false;
-      const cleanup = () => {
-        if (done) return;
-        done = true;
-        body.classList.remove('printing-laudo');
-        root.remove();
-        // pequena folga para descartar o clique residual do diálogo de impressão
-        setTimeout(resolve, 300);
-      };
-      window.addEventListener('afterprint', cleanup, { once: true });
-      setTimeout(() => {
-        try {
-          window.print();
-        } catch {
-          /* ignora */
-        }
-        setTimeout(cleanup, 1500);
-      }, 120);
-    });
+    return imprimirLaudoBrowser(documentRef.current);
   }, []);
 
   /** Anexa os PDFs de apoio (exames somente PDF) ao laudo gerado, na ordem dos exames */

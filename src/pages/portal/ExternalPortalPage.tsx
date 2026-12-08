@@ -1,4 +1,4 @@
-import DOMPurify from 'dompurify'
+import { imprimirLaudoBrowser } from '@/lib/laudoImpressaoBrowser'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '@/integrations/supabase/client'
@@ -168,24 +168,9 @@ function PortalLaudoModal({ laudos, onClose }: { laudos: PortalLaudo[]; onClose:
     })),
   }
 
-  const printLaudo = () => {
+  const printLaudo = async () => {
     if (!docRef.current) return
-    const body = window.document.body
-    const root = window.document.createElement('div')
-    root.id = 'laudo-print-root'
-    root.innerHTML = DOMPurify.sanitize(docRef.current.innerHTML)
-    body.appendChild(root)
-    body.classList.add('printing-laudo')
-    let done = false
-    const cleanup = () => {
-      if (done) return
-      done = true
-      body.classList.remove('printing-laudo')
-      root.remove()
-    }
-    window.addEventListener('afterprint', cleanup, { once: true })
-    window.print()
-    setTimeout(cleanup, 1500)
+    await imprimirLaudoBrowser(docRef.current)
   }
 
   return (
