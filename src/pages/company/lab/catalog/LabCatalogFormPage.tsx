@@ -1642,7 +1642,18 @@ function ReferenceValuesModal({ parameter, onClose, onSave }: { parameter: any, 
   }, [parameter])
 
   const updateFaixa = (id: number, field: string, value: any) => {
-    setFaixas(prev => prev.map(f => f.id === id ? { ...f, [field]: value } : f))
+    setFaixas(prev => prev.map(f => {
+      if (f.id !== id) return f
+      const next = { ...f, [field]: value }
+      // Em parâmetro numérico o texto da faixa não aparece na tela; ao mudar mín/máx,
+      // um texto antigo escondido não pode continuar mandando no laudo.
+      if (!isTextual && (field === 'minValue' || field === 'maxValue') && value !== f[field]) {
+        delete next.normalText
+        delete next.textRange
+        delete next.text_range
+      }
+      return next
+    }))
   }
 
   const addFaixa = () => {
