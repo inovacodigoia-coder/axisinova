@@ -1,5 +1,12 @@
 # Tarefas
 
+## Portfólio comercial
+
+- [x] Montar /portfolio e /apresentacao com etapas e recursos verificados, sem preços.
+- [x] Capturar 11 telas reais com dados fictícios em navegador isolado (conta temporária recusada; nenhuma consulta real ou ação clínica).
+- [x] Adicionar visualização ampliada, navegação por módulos e exportação PDF.
+- [x] Conferir em computador e celular: abertura pública, ampliação, navegação, filtro com recarga, link, alias e PDF de 11 páginas (676 KB).
+
 ## Multi-farmácia — ajustes da Etapa 3
 
 - [x] "Ver solicitações à Central" com escopo pelo tipo da farmácia ativa, garantido no banco.

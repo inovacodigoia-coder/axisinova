@@ -19,6 +19,7 @@ import { UpdateBanner } from "@/components/UpdateBanner";
 
 // Lazy loading components
 const LandingPage = lazy(() => import("./pages/LandingPage"));
+const PortfolioPage = lazy(() => import("./pages/PortfolioPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
@@ -73,6 +74,8 @@ const App = () => (
                     <Routes>
                       {/* Public */}
                       <Route path="/" element={<LandingPage />} />
+                      <Route path="/portfolio" element={<PortfolioPage />} />
+                      <Route path="/apresentacao" element={<Navigate to="/portfolio" replace />} />
                       <Route path="/verde" element={<GreenScreenPage />} />
                       <Route path="/design-system" element={<DesignSystemPage />} />
                       <Route path="/demonstracao/almoxarifado" element={<AlmoxarifadoDemo demoOnly />} />

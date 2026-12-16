@@ -52,6 +52,8 @@ export function Navbar() {
           ))}
         </div>
 
+        <Link to="/portfolio" className="hidden md:inline-flex text-sm font-medium text-secondary">Portfólio</Link>
+
         {/* Desktop buttons */}
         <div className="hidden items-center gap-3 md:flex">
           <Link to="/login"><OutlineButton variant="purple" className="h-9 px-4 text-xs">Entrar</OutlineButton></Link>
@@ -74,6 +76,7 @@ export function Navbar() {
       {mobileOpen && (
         <div className="absolute inset-x-0 top-16 z-40 border-b border-border bg-white p-4 shadow-lg md:hidden animate-fade-in">
           <div className="flex flex-col gap-4">
+            <Link to="/portfolio" onClick={() => setMobileOpen(false)} className="text-sm font-medium text-secondary">Portfólio de soluções</Link>
             {navLinks.map((l) => (
               <a
                 key={l.href}
