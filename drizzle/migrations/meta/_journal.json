@@ -1772,6 +1772,13 @@
       "when": 1796753960610,
       "tag": "0252_hemograma_regras_automaticas_empresas_novas",
       "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1797552084729,
+      "tag": "0253_restrict_pricing_plans_public_read",
+      "breakpoints": true
     }
   ]
 }
