@@ -1,5 +1,12 @@
 # Tarefas
 
+## Chat Interno — avisos no computador
+
+- [x] Receber mensagens em qualquer tela, com som e aviso nativo, respeitando acesso e silêncio.
+- [x] Ativar permissão pelo chat e abrir a conversa ao clicar no aviso.
+- [x] Testar filtros, descarte ao sair da sessão, navegação e evento repetido: 15 testes; botão, áudio e recusa de permissão conferidos no navegador isolado, sem acesso a mensagens reais.
+- [ ] Validar balão físico no Windows: depende do computador do usuário.
+
 ## Portfólio comercial
 
 - [x] Montar /portfolio e /apresentacao com etapas e recursos verificados, sem preços.

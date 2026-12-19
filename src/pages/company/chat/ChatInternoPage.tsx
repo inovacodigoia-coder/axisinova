@@ -10,6 +10,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { useSearchParams } from 'react-router-dom'
+import { ChatInternoAtivarNotificacoes } from '@/hooks/useChatInternoNotificacoes'
+import { definirConversaAberta } from '@/lib/chatInternoNotificacoes'
 
 interface Conversa {
   id: string
@@ -44,20 +47,8 @@ const TIPOS_ANEXO = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'appl
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/plain']
 
-function tocarSom() {
-  try {
-    const ctx = new AudioContext()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.frequency.value = 880
-    gain.gain.setValueAtTime(0.08, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25)
-    osc.connect(gain); gain.connect(ctx.destination)
-    osc.start(); osc.stop(ctx.currentTime + 0.25)
-  } catch { /* sem áudio disponível */ }
-}
-
 export default function ChatInternoPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const { user } = useAuth()
   const acesso = useChatInternoAcesso()
   const meuId = acesso?.usuario_id ?? null
@@ -82,6 +73,19 @@ export default function ChatInternoPage() {
   const canalRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const digitandoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const ativaIdRef = useRef<string | null>(null)
+  const conversaSolicitada = searchParams.get('conversa')
+  useEffect(() => {
+    if (!conversaSolicitada) return
+    const encontrada = conversas.find(c => c.id === conversaSolicitada)
+    if (encontrada) {
+      setAtiva(encontrada)
+      setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('conversa'); return next }, { replace: true })
+    }
+  }, [conversaSolicitada, conversas, setSearchParams])
+  useEffect(() => {
+    definirConversaAberta(ativa?.id ?? null)
+    return () => definirConversaAberta(null)
+  }, [ativa?.id])
 
   const carregarConversas = useCallback(async () => {
     if (!meuId) return
@@ -143,7 +147,6 @@ export default function ChatInternoPage() {
   // Fica ligado mesmo com a aba oculta: o aviso sonoro de nova mensagem depende dele.
   // Estado lido por refs para não reassinar o canal a cada atualização da lista.
   const ativaRef = useRef(ativa); ativaRef.current = ativa
-  const conversasRef = useRef(conversas); conversasRef.current = conversas
   const chatCompanyId = resolveCompanyId(user?.companyId)
   useCanalRealtime(meuId && chatCompanyId ? 'chat-interno-msgs' : null, (ch) => ch
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_interno_mensagem', filter: `company_id=eq.${chatCompanyId}` }, payload => {
@@ -153,10 +156,6 @@ export default function ChatInternoPage() {
         void carregarMensagens(atual.id).then(() => carregarConversas())
       } else {
         void carregarConversas()
-      }
-      if (m.tipo !== 'sistema' && m.autor_id !== meuId && (!atual || m.conversa_id !== atual.id)) {
-        const conv = conversasRef.current.find(c => c.id === m.conversa_id)
-        if (conv && !conv.silenciada) { tocarSom(); toast.message(`Nova mensagem em ${conv.nome}`) }
       }
     }), [meuId, chatCompanyId, carregarConversas, carregarMensagens], { manterEmSegundoPlano: true })
 
@@ -304,6 +303,7 @@ export default function ChatInternoPage() {
             <MessageSquarePlus className="h-4 w-4" />
           </Button>
         </div>
+        <ChatInternoAtivarNotificacoes />
         <div className="flex-1 overflow-y-auto">
           {filtradas.length === 0 && <p className="p-4 text-sm text-muted-foreground">Nenhuma conversa. Toque em + para começar.</p>}
           {filtradas.map(c => (

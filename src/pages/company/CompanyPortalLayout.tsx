@@ -62,6 +62,7 @@ import NutritionPage from './nutrition/NutritionPage'
 import SchedulingPage from './scheduling/SchedulingPage'
 import ConfirmationsPage from './scheduling/ConfirmationsPage'
 import ChatInternoPage from './chat/ChatInternoPage'
+import { useChatInternoNotificacoes } from '@/hooks/useChatInternoNotificacoes'
 import InovachatPage from './inovachat/InovachatPage'
 import CrmPage from './crm/CrmPage'
 import AbsenteesPage from './scheduling/AbsenteesPage'
@@ -176,6 +177,7 @@ function PortalContent() {
   const restricao = useUserOriginRestriction(user?.id)
   const ocultar = (campo: string) => restricao.enabled && restricao.hiddenFields.includes(campo)
   const location = useLocation()
+  useChatInternoNotificacoes(!!user && isSessionReady && isSessionHydrated)
 
   useKeyboardShortcuts({
     'ctrl+k': () => { if (!ocultar('busca_global')) openSearch() },
